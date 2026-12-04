@@ -299,6 +299,12 @@
             </div>
           </div>
 
+          <!-- 仅管理员可见：自营 20 路矩阵号防撞衫独立视觉声学模版选择（外部工位静默锁死各自专属家族，看不到此项！） -->
+          <div class="field hidden" id="adminSkinWrap" style="background:rgba(79,140,255,.07);border:1px solid rgba(79,140,255,.32);border-radius:11px;padding:10px 12px;">
+            <label style="color:#9ec2ff;margin-bottom:5px;">🎨 矩阵账号防撞衫模版（20套独立字幕/花字/展台/音效/海报，全避开王哥样式）</label>
+            <select id="adminSkinSelect" onchange="localStorage.setItem('hy_mcn_skin', this.value)"></select>
+          </div>
+
           <!-- 带货模式专属：默认只填团长链接，支持自动扒图 + 本地神经网络自动高清抠图预览！ -->
           <div id="ecommerceSection">
             <div class="field">
@@ -454,14 +460,15 @@
             <span>🔐 员工工位账号管控（防外传：一键停用即可瞬间踢下线收回权限！）</span>
             <button class="btn btn-outline" style="padding:4px 10px;" onclick="toggleAdminModal()">关闭</button>
           </div>
-          <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <input type="text" id="newUName" placeholder="新账号(如 yg04)" style="width:150px;" />
-            <input type="text" id="newUPass" placeholder="密码" style="width:150px;" />
-            <input type="text" id="newULabel" placeholder="备注(如 邯郸小李)" style="width:180px;" />
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <input type="text" id="newUName" placeholder="新账号(如 yg05)" style="width:135px;" />
+            <input type="text" id="newUPass" placeholder="密码" style="width:135px;" />
+            <input type="text" id="newULabel" placeholder="备注(如 同行老周)" style="width:165px;" />
+            <select id="newUSkin" style="width:240px;"></select>
             <button class="btn btn-gold" onclick="saveWorkerUser()">新增/更新工位</button>
           </div>
           <table>
-            <thead><tr><th>账号</th><th>密码</th><th>备注</th><th>状态</th><th>最后登录IP/时间</th><th>操作</th></tr></thead>
+            <thead><tr><th>账号</th><th>密码</th><th>备注</th><th>专属防撞衫模版系（自动隔离）</th><th>状态</th><th>最后登录IP/时间</th><th>操作</th></tr></thead>
             <tbody id="adminUsersBody"></tbody>
           </table>
         </div>
@@ -533,10 +540,7 @@
                 📁 <b>素材本机存放目录：</b><code id="localJobDirTxt" style="color:var(--gold);background:rgba(232,190,112,.1);padding:2px 6px;border-radius:5px;"></code>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="openHostFolder('', this)">📂 打开总目录</button>
-                <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="openHostFolder('assets', this)">🖼️ 打开图片目录</button>
-                <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="openHostFolder('strips', this)">🎞️ 打开视频目录</button>
-                <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="copyLocalPath(this)">📋 复制路径</button>
+                <button class="btn btn-outline" style="padding:5px 12px;font-size:12px;" onclick="copyLocalPath(this)">📋 复制路径</button>
               </div>
             </div>
 
@@ -553,12 +557,22 @@
 
           <!-- 成片预览与下载区 -->
           <div id="deliverablesArea" class="hidden" style="background:var(--panel2); border:1px solid var(--green); border-radius:12px; padding:18px; margin:14px 0;">
-            <h3 style="color:var(--green); margin-bottom:12px;">🎉 1080p 母带成片已出炉！（视频内零硬广链接，手机发表时后台关联团长商品码即可）</h3>
-            <video id="previewPlayer" controls style="width:100%; max-height:460px; background:#000; border-radius:10px; margin-bottom:12px;"></video>
+            <h3 style="color:var(--green); margin-bottom:12px;">🎉 1080p 母带成片与院线级双尺寸海报已出炉！（零硬广链接，发表时关联团长商品码即可）</h3>
+            <video id="previewPlayer" controls style="width:100%; max-height:460px; background:#000; border-radius:10px; margin-bottom:14px;"></video>
+            <div id="coverPreviewRow" class="hidden" style="display:grid;grid-template-columns:1.33fr 0.75fr;gap:12px;max-width:720px;margin-bottom:14px;align-items:end;">
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px;text-align:center;">
+                <img id="cov43Img" style="width:100%;border-radius:7px;cursor:pointer;display:block;" onclick="openAssetModal('image', this.src, '4:3 院线级横版封面海报')" title="点击全屏放大查看 4:3 海报" />
+                <div style="font-size:11.5px;color:var(--gold);margin-top:5px;font-weight:700;">🎬 4:3 院线横版海报（点图放大）</div>
+              </div>
+              <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px;text-align:center;">
+                <img id="cov34Img" style="width:100%;border-radius:7px;cursor:pointer;display:block;" onclick="openAssetModal('image', this.src, '3:4 院线级竖版主页封面海报')" title="点击全屏放大查看 3:4 海报" />
+                <div style="font-size:11.5px;color:var(--gold);margin-top:5px;font-weight:700;">🎞️ 3:4 竖版主页海报（点图放大）</div>
+              </div>
+            </div>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
               <a id="dlMasterBtn" class="btn btn-green" target="_blank">⬇️ 下载 1080p 母带成片 (.mp4)</a>
-              <a id="dlCov43Btn" class="btn btn-outline" target="_blank">🖼️ 下载 4:3 封面 (.jpg)</a>
-              <a id="dlCov34Btn" class="btn btn-outline" target="_blank">🖼️ 下载 3:4 封面 (.jpg)</a>
+              <a id="dlCov43Btn" class="btn btn-outline" target="_blank">🖼️ 下载 4:3 院线封面 (.jpg)</a>
+              <a id="dlCov34Btn" class="btn btn-outline" target="_blank">🖼️ 下载 3:4 院线封面 (.jpg)</a>
               <a id="dlQaAssetsBtn" class="btn btn-outline" target="_blank">🔍 查看 2K 资产审图表</a>
               <a id="dlQaFinalBtn" class="btn btn-outline" target="_blank">🎞️ 查看成片16帧联系表</a>
             </div>
@@ -861,7 +875,19 @@ async function initRemoteGatewayIfNeeded() {
   const stEl = document.getElementById("gatewayStatusTxt");
   if (stEl) stEl.innerHTML = `<span style="color:var(--gold);">⏳ 正在自动寻址连通总控加密云专线...</span>`;
   try {
-    // 优先调 GitHub API 实时读取（绕过 CDN 缓存，总控开机 1 秒即刻生效）
+    // 0. 若当前打开网页的正是主机自己（127.0.0.1:8788 可达），毫秒级直连本机，零延迟且永不受隧道轮换影响！
+    try {
+      const ctrl = new AbortController();
+      setTimeout(() => ctrl.abort(), 1400);
+      const localPing = await fetch("http://127.0.0.1:8788/api/ping", { signal: ctrl.signal }).then(r => r.json()).catch(() => null);
+      if (localPing && localPing.ok) {
+        API_BASE = "http://127.0.0.1:8788";
+        if (stEl) stEl.innerHTML = `<span style="color:var(--green);">⚡ 已识别本机直连总控引擎（0延迟）· 请输入工位账号登录</span>`;
+        return true;
+      }
+    } catch {}
+
+    // 1. 异地访问：优先调 GitHub API 实时读取（绕过 CDN 缓存，总控开机 1 秒即刻生效）
     let gw = null;
     const rApi = await fetch("https://api.github.com/repos/mafengge/hongyang-haowu/contents/gateway.json?t=" + Date.now(), {
       headers: { "Accept": "application/vnd.github.v3+json" }
@@ -1146,6 +1172,7 @@ async function submitBrief() {
         provided_script: providedScript,
         extra_notes: document.getElementById("keepDocxPlot")?.checked ? "【特别指令】本次已上传现成参考剧本，请尽量保留原稿完整剧情桥段与转化节奏，仅做人物虚构化避险、砍寒暄提速及零功效零承诺合规清洗！" : "",
         selected_songs: selectedSongs,
+        skin_id: document.getElementById("adminSkinSelect")?.value || "mcn_01",
       }
     });
     activeJobId = jid;
@@ -1488,17 +1515,6 @@ function closeAssetModal() {
   document.getElementById("assetLightboxModal").classList.add("hidden");
 }
 
-async function openHostFolder(sub, btnEl) {
-  if (!activeJobId) return;
-  try {
-    await api(`/api/jobs/${activeJobId}/open-folder`, { method: "POST", json: { sub } });
-    flashBtnState(btnEl, "✨ 已在桌面弹开");
-    showToast("已在主机桌面为您弹开资源管理器文件夹", "green");
-  } catch (e) {
-    showToast(e.message, "red");
-  }
-}
-
 async function copyLocalPath(btnEl) {
   if (!currentLocalJobDir) return;
   await copyTextUniversal(currentLocalJobDir);
@@ -1636,6 +1652,13 @@ async function loadJobDetail(jid) {
     document.getElementById("dlCov34Btn").href = apiUrl(j.deliverables.cover_3x4) + qTok + "&dl=1";
     document.getElementById("dlQaAssetsBtn").href = apiUrl(j.deliverables.assets_qa) + qTok;
     document.getElementById("dlQaFinalBtn").href = apiUrl(j.deliverables.final_qa) + qTok;
+    const covRow = document.getElementById("coverPreviewRow");
+    if (covRow && j.deliverables.cover_4x3) {
+      const bust = `&v=${encodeURIComponent(j.updated_at || "")}`;
+      document.getElementById("cov43Img").src = apiUrl(j.deliverables.cover_4x3) + qTok + bust;
+      document.getElementById("cov34Img").src = apiUrl(j.deliverables.cover_3x4 || j.deliverables.cover_4x3) + qTok + bust;
+      covRow.classList.remove("hidden");
+    }
   }
 }
 
@@ -1683,18 +1706,41 @@ async function toggleAdminModal() {
 
 async function loadAdminUsers() {
   const r = await api("/api/admin/users");
-  document.getElementById("adminUsersBody").innerHTML = r.users.map(u => `
-    <tr>
-      <td><b>${u.username}</b></td>
-      <td><code>${u.password}</code></td>
-      <td>${u.label}</td>
-      <td style="color:${u.enabled ? 'var(--green)' : 'var(--red)'}">${u.enabled ? '正常启用' : '已封禁'}</td>
-      <td style="font-size:11px;color:var(--muted);">${u.lastIp || '-'} ${u.lastLoginAt ? u.lastLoginAt.slice(5,16).replace('T',' ') : ''}</td>
-      <td>
-        ${u.role !== 'admin' ? `<button class="btn ${u.enabled ? 'btn-red' : 'btn-green'}" style="padding:4px 10px;font-size:12px;" onclick="toggleUserEnable('${u.username}', ${!u.enabled})">${u.enabled ? '一键停用踢下线' : '恢复启用'}</button>` : '-'}
-      </td>
-    </tr>
-  `).join("");
+  const skins = r.skins || [];
+  const newSel = document.getElementById("newUSkin");
+  if (newSel) {
+    newSel.innerHTML = skins.filter(s => s.group === "worker_isolated" || s.skin_id.startsWith("mcn_")).map(s =>
+      `<option value="${s.skin_id}">${s.skin_name}</option>`
+    ).join("");
+  }
+  document.getElementById("adminUsersBody").innerHTML = r.users.map(u => {
+    const optsHtml = skins.map(s =>
+      `<option value="${s.skin_id}" ${u.skin_id === s.skin_id ? "selected" : ""}>${s.skin_name}</option>`
+    ).join("");
+    return `
+      <tr>
+        <td><b>${u.username}</b></td>
+        <td><code>${u.password}</code></td>
+        <td>${u.label}</td>
+        <td>
+          ${u.role === "admin"
+            ? `<span class="badge">自营20路矩阵自由切换</span>`
+            : `<select style="padding:5px 8px;font-size:12px;max-width:235px;" onchange="changeWorkerSkin('${u.username}', this.value)">${optsHtml}</select>`}
+        </td>
+        <td style="color:${u.enabled ? 'var(--green)' : 'var(--red)'}">${u.enabled ? '正常启用' : '已封禁'}</td>
+        <td style="font-size:11px;color:var(--muted);">${u.lastIp || '-'} ${u.lastLoginAt ? u.lastLoginAt.slice(5,16).replace('T',' ') : ''}</td>
+        <td>
+          ${u.role !== 'admin' ? `<button class="btn ${u.enabled ? 'btn-red' : 'btn-green'}" style="padding:4px 10px;font-size:12px;" onclick="toggleUserEnable('${u.username}', ${!u.enabled})">${u.enabled ? '一键停用踢下线' : '恢复启用'}</button>` : '-'}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function changeWorkerSkin(username, skin_id) {
+  await api("/api/admin/users", { method: "POST", json: { username, skin_id } });
+  showToast(`已将工位 ${username} 绑定至独立防撞衫视觉系：${skin_id}`, "green");
+  await loadAdminUsers();
 }
 
 async function toggleUserEnable(username, enabled) {
@@ -1706,8 +1752,9 @@ async function saveWorkerUser() {
   const username = document.getElementById("newUName").value.trim();
   const password = document.getElementById("newUPass").value.trim();
   const label = document.getElementById("newULabel").value.trim();
+  const skin_id = document.getElementById("newUSkin")?.value || "";
   if (!username || !password) return showToast("请先填写员工账号和密码", "red");
-  await api("/api/admin/users", { method: "POST", json: { username, password, label } });
+  await api("/api/admin/users", { method: "POST", json: { username, password, label, skin_id } });
   document.getElementById("newUName").value = "";
   document.getElementById("newUPass").value = "";
   showToast(`工位账号 ${username} 已保存生效`, "green");
@@ -1724,6 +1771,16 @@ async function bootApp() {
     const isAdmin = me.user.role === "admin";
     document.getElementById("adminBtn").classList.toggle("hidden", !isAdmin);
     document.getElementById("copyRemoteSiteBtn").classList.toggle("hidden", !isAdmin);
+    const skinWrap = document.getElementById("adminSkinWrap");
+    if (skinWrap) {
+      skinWrap.classList.toggle("hidden", !isAdmin);
+      if (isAdmin && Array.isArray(me.mcn_skins) && me.mcn_skins.length) {
+        const savedSkin = localStorage.getItem("hy_mcn_skin") || "mcn_01";
+        document.getElementById("adminSkinSelect").innerHTML = me.mcn_skins.map(s =>
+          `<option value="${s.skin_id}" ${s.skin_id === savedSkin ? "selected" : ""}>${s.skin_name}</option>`
+        ).join("");
+      }
+    }
     document.getElementById("userLinjingKey").value = localStorage.getItem("zy_lj_key") || "";
     updateSoundBtnUI();
     renderModeGrid();
