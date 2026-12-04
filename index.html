@@ -265,10 +265,10 @@
       </div>
       <div class="field">
         <label>登录密码</label>
-        <input type="password" id="loginPass" placeholder="输入密码" autocomplete="current-password" />
+        <input type="password" id="loginPass" placeholder="输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()" />
       </div>
-      <p id="loginErr" style="color:var(--red); margin-bottom:12px; min-height:18px;"></p>
-      <button class="btn btn-gold" style="width:100%" onclick="doLogin()">进入鸿阳好物工作台</button>
+      <p id="loginErr" style="color:var(--red); margin-bottom:12px; min-height:18px; font-size:13px; line-height:1.45;"></p>
+      <button id="loginSubmitBtn" class="btn btn-gold" style="width:100%" onclick="doLogin()">进入鸿阳好物工作台</button>
     </div>
   </div>
 
@@ -931,49 +931,80 @@ async function copyRemoteSiteUrl(btnEl) {
   showToast(`已复制永久外网网址：${PUBLIC_SITE_URL}（可直接微信发给邯郸王哥！）`, "green", 4000);
 }
 
+let gatewayInitPromise = null;
 async function initRemoteGatewayIfNeeded() {
   if (!IS_REMOTE_GITHUB) return true;
-  const stEl = document.getElementById("gatewayStatusTxt");
-  if (stEl) stEl.innerHTML = `<span style="color:var(--gold);">⏳ 正在自动寻址连通总控加密云专线...</span>`;
-  try {
-    // 0. 若当前打开网页的正是主机自己（127.0.0.1:8788 可达），毫秒级直连本机，零延迟且永不受隧道轮换影响！
+  if (API_BASE) return true;
+  if (gatewayInitPromise) return gatewayInitPromise;
+  gatewayInitPromise = (async () => {
+    const stEl = document.getElementById("gatewayStatusTxt");
+    if (stEl) stEl.innerHTML = `<span style="color:var(--gold);">⏳ 正在自动寻址连通本地工作端 / 总控加密云专线...</span>`;
     try {
-      const ctrl = new AbortController();
-      setTimeout(() => ctrl.abort(), 1400);
-      const localPing = await fetch("http://127.0.0.1:8788/api/ping", { signal: ctrl.signal }).then(r => r.json()).catch(() => null);
-      if (localPing && localPing.ok) {
-        API_BASE = "http://127.0.0.1:8788";
-        if (stEl) stEl.innerHTML = `<span style="color:var(--green);">⚡ 已识别本机直连总控引擎（0延迟）· 请输入工位账号登录</span>`;
-        return true;
-      }
-    } catch {}
+      // 0a. 若本机已启动【鸿阳好物本地工作端 (8799)】，自动直连本机工作端（带一机一码硬件指纹 + 本机满血算力）
+      try {
+        const ctrlW = new AbortController();
+        setTimeout(() => ctrlW.abort(), 1400);
+        const workerPing = await fetch("http://127.0.0.1:8799/api/ping", { signal: ctrlW.signal }).then(r => r.json()).catch(() => null);
+        if (workerPing && workerPing.ok) {
+          API_BASE = "http://127.0.0.1:8799";
+          if (stEl) stEl.innerHTML = `<span style="color:var(--green);">⚡ 已自动连通本机工作端 (127.0.0.1:8799) · 请输入工位账号登录</span>`;
+          return true;
+        }
+      } catch {}
 
-    // 1. 异地访问：优先调 GitHub API 实时读取（绕过 CDN 缓存，总控开机 1 秒即刻生效）
-    let gw = null;
-    const rApi = await fetch("https://api.github.com/repos/mafengge/hongyang-haowu/contents/gateway.json?t=" + Date.now(), {
-      headers: { "Accept": "application/vnd.github.v3+json" }
-    }).catch(() => null);
-    if (rApi && rApi.ok) {
-      const meta = await rApi.json();
-      if (meta.content) gw = JSON.parse(atob(meta.content.replace(/\s+/g, "")));
-    }
-    if (!gw) {
-      const rStatic = await fetch("./gateway.json?t=" + Date.now()).catch(() => null);
-      if (rStatic && rStatic.ok) gw = await rStatic.json();
-    }
-    if (gw && gw.api_base) {
-      API_BASE = gw.api_base.replace(/\/$/, "");
-      const ping = await fetch(apiUrl("/api/ping")).then(r => r.json()).catch(() => null);
-      if (ping && ping.ok) {
-        if (stEl) stEl.innerHTML = `<span style="color:var(--green);">🌐 异地加密专线已实时连通 · 请输入工位账号登录</span>`;
-        return true;
+      // 0b. 若当前打开网页的正是主机自己（127.0.0.1:8788 可达），毫秒级直连本机，零延迟且永不受隧道轮换影响！
+      try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 1400);
+        const localPing = await fetch("http://127.0.0.1:8788/api/ping", { signal: ctrl.signal }).then(r => r.json()).catch(() => null);
+        if (localPing && localPing.ok) {
+          API_BASE = "http://127.0.0.1:8788";
+          if (stEl) stEl.innerHTML = `<span style="color:var(--green);">⚡ 已识别本机直连总控引擎（0延迟）· 请输入工位账号登录</span>`;
+          return true;
+        }
+      } catch {}
+
+      // 1. 异地访问：带 3.5 秒超时优先读 GitHub API，超时或限流立刻回退同域 ./gateway.json
+      let gw = null;
+      try {
+        const c1 = new AbortController();
+        setTimeout(() => c1.abort(), 3500);
+        const rApi = await fetch("https://api.github.com/repos/mafengge/hongyang-haowu/contents/gateway.json?t=" + Date.now(), {
+          headers: { "Accept": "application/vnd.github.v3+json" },
+          signal: c1.signal
+        }).catch(() => null);
+        if (rApi && rApi.ok) {
+          const meta = await rApi.json();
+          if (meta.content) gw = JSON.parse(atob(meta.content.replace(/\s+/g, "")));
+        }
+      } catch {}
+      if (!gw) {
+        try {
+          const c2 = new AbortController();
+          setTimeout(() => c2.abort(), 4000);
+          const rStatic = await fetch("./gateway.json?t=" + Date.now(), { signal: c2.signal }).catch(() => null);
+          if (rStatic && rStatic.ok) gw = await rStatic.json();
+        } catch {}
       }
+      if (gw && gw.api_base) {
+        API_BASE = gw.api_base.replace(/\/$/, "");
+        const c3 = new AbortController();
+        setTimeout(() => c3.abort(), 6000);
+        const ping = await fetch(apiUrl("/api/ping"), { signal: c3.signal }).then(r => r.json()).catch(() => null);
+        if (ping && ping.ok) {
+          if (stEl) stEl.innerHTML = `<span style="color:var(--green);">🌐 异地加密专线已实时连通 · 请输入工位账号登录</span>`;
+          return true;
+        }
+      }
+      if (stEl) stEl.innerHTML = `<span style="color:var(--red);">🌙 未检测到本地工作端且总控云专线暂未连通，请确认已双击启动本地工作端</span>`;
+      return false;
+    } catch {
+      return false;
+    } finally {
+      gatewayInitPromise = null;
     }
-    if (stEl) stEl.innerHTML = `<span style="color:var(--red);">🌙 总控引擎当前休息未开机，待总控启动后刷新即可自动连接</span>`;
-    return false;
-  } catch {
-    return false;
-  }
+  })();
+  return gatewayInitPromise;
 }
 
 async function api(path, opts = {}) {
@@ -993,17 +1024,41 @@ async function api(path, opts = {}) {
   return data;
 }
 
+let loginInFlight = false;
 async function doLogin() {
+  if (loginInFlight) return;
   const username = document.getElementById("loginUser").value.trim();
   const password = document.getElementById("loginPass").value;
-  document.getElementById("loginErr").textContent = "";
+  const errEl = document.getElementById("loginErr");
+  const btnEl = document.getElementById("loginSubmitBtn");
+  errEl.textContent = "";
+  if (!username || !password) {
+    errEl.textContent = "请输入工位账号和登录密码";
+    return;
+  }
+  loginInFlight = true;
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "⏳ 正在验证登录并加载工作台...";
+  }
   try {
+    if (IS_REMOTE_GITHUB && !API_BASE) {
+      const gwOk = await initRemoteGatewayIfNeeded();
+      if (!gwOk) throw new Error("暂未连通本地工作端或总控云专线，请先双击运行『2_双击启动_鸿阳好物本地工作端.bat』后刷新重试");
+    }
     const res = await api("/api/login", { method: "POST", json: { username, password } });
+    if (!res || !res.token) throw new Error("登录返回异常，未获取到有效令牌");
     token = res.token;
     localStorage.setItem("zy_token", token);
-    await bootApp();
+    await bootApp(true);
   } catch (e) {
-    document.getElementById("loginErr").textContent = e.message;
+    errEl.textContent = e?.message || "登录失败，请检查网络或重试";
+  } finally {
+    loginInFlight = false;
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = "进入鸿阳好物工作台";
+    }
   }
 }
 
@@ -2066,7 +2121,7 @@ async function saveWorkerUser() {
   await loadAdminUsers();
 }
 
-async function bootApp() {
+async function bootApp(throwOnError = false) {
   try {
     const me = await api("/api/me");
     currentUser = me.user;
@@ -2089,15 +2144,17 @@ async function bootApp() {
     document.getElementById("userLinjingKey").value = localStorage.getItem("zy_lj_key") || "";
     updateSoundBtnUI();
     renderModeGrid();
-    renderSongChips(me.songs);
+    renderSongChips(Array.isArray(me.songs) ? me.songs : []);
     await refreshJobs();
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
       await refreshJobs().catch(() => {});
       if (activeJobId) await loadJobDetail(activeJobId).catch(() => {});
     }, 2500);
-  } catch {
+  } catch (err) {
+    console.error("[bootApp] failed:", err);
     doLogout();
+    if (throwOnError) throw err;
   }
 }
 
