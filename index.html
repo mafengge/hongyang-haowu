@@ -109,7 +109,27 @@
     .drop-box:hover { border-color: var(--gold); background: rgba(232,190,112,.05); }
     .drop-box .d-main { font-size: 13px; font-weight: 600; color: var(--text); }
     .drop-box .d-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .file-pill { display: inline-block; background: rgba(56,201,118,.15); color: var(--green); border-radius: 6px; padding: 3px 8px; font-size: 12px; margin: 5px 4px 0 0; }
+    .file-pill {
+      display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      vertical-align: middle; background: rgba(56,201,118,.15); color: var(--green); border-radius: 6px; padding: 4px 10px; font-size: 12px; margin: 6px 4px 0 0;
+    }
+    .cutout-thumb-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; align-items: center;
+    }
+    .cutout-thumb-item {
+      position: relative; flex: 0 0 auto; width: 58px; padding: 3px; border-radius: 8px; cursor: pointer;
+      background: #131720; border: 1.5px solid var(--border); text-align: center; transition: all .15s;
+    }
+    .cutout-thumb-item.active {
+      border-color: var(--gold); box-shadow: 0 0 10px rgba(232,190,112,.32); background: rgba(232,190,112,.1);
+    }
+    .cutout-thumb-item img {
+      width: 100%; height: 42px; object-fit: contain; border-radius: 5px; display: block;
+    }
+    .cutout-thumb-item .ct-lbl {
+      font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 700; white-space: nowrap;
+    }
+    .cutout-thumb-item.active .ct-lbl { color: var(--gold); }
 
     /* 任务列表与右侧工作区 */
     .job-list { display: flex; flex-direction: column; gap: 9px; max-height: 360px; overflow-y: auto; }
@@ -305,35 +325,47 @@
             <select id="adminSkinSelect" onchange="localStorage.setItem('hy_mcn_skin', this.value)"></select>
           </div>
 
-          <!-- 带货模式专属：默认只填团长链接，支持自动扒图 + 本地神经网络自动高清抠图预览！ -->
+          <!-- 带货模式专属：支持整段抖音口令直接粘入 + 1~6张多商品图自动抠图切换画廊 + 防误触进度锁！ -->
           <div id="ecommerceSection">
             <div class="field">
-              <label>③ 粘贴团长商品链接（自动扒取品名、主图并触发 AI 神经网络自动抠图！）</label>
+              <label>③ 粘贴团长商品口令或链接（支持整段抖音分享口令直接粘入，自动提品名、扒多图并抠图！）</label>
               <div style="display:flex; gap:8px;">
-                <input type="text" id="prodLink" placeholder="直接粘贴团长群发的抖店链接..." />
+                <input type="text" id="prodLink" placeholder="直接粘贴团长群发的整段抖音口令或商品链接..." />
                 <button class="btn btn-outline" id="parseLinkBtn" style="white-space:nowrap;padding:0 14px;" onclick="parseTuanzhangLink()">🔍 智能提取</button>
               </div>
               <div id="parsedLinkPreview" style="font-size:12px; color:var(--green); margin-top:6px;"></div>
             </div>
 
-            <!-- 实时展示：商品原图 vs 神经网络自动抠图效果对比 -->
+            <!-- 实时 AI 神经网络抠图进度条（抠图期间自动锁定下方生成按钮，防止半截误触！） -->
+            <div id="cutoutProgCard" class="hidden" style="background:rgba(232,190,112,.09);border:1px solid rgba(232,190,112,.45);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
+              <div id="cutoutProgText" style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">⏳ AI 神经网络正在去背景抠图（抠图完成前已自动锁定下方按钮防误触）…</div>
+              <div style="width:100%;height:7px;background:var(--bg);border-radius:99px;overflow:hidden;">
+                <div id="cutoutProgFill" style="height:100%;width:25%;background:linear-gradient(90deg,#e8be70,#38c976);transition:width .28s;"></div>
+              </div>
+            </div>
+
+            <!-- 实时展示：多张商品图切换画廊（原图 vs 神经网络自动抠图对比 + 点图放大 + 设为主图/删除） -->
             <div id="cutoutCompareBox" class="hidden" style="background:rgba(56,201,118,.06);border:1px solid rgba(56,201,118,.35);border-radius:11px;padding:10px 12px;margin-bottom:14px;">
-              <div style="font-size:12px;color:var(--green);font-weight:700;margin-bottom:8px;">✨ 本地神经网络自动抠图已完成（0成本剥离电商杂乱底图，自动用于AI锁比例与片中悬浮展台）</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+                <div id="cutoutHeaderTitle" style="font-size:12px;color:var(--green);font-weight:700;">✨ 本地神经网络自动抠图已完成（点缩略图可切换查看全部商品图）</div>
+              </div>
+              <div id="cutoutThumbStrip" class="cutout-thumb-strip"></div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div style="text-align:center;">
-                  <img id="prevRawImg" style="width:100%;height:110px;object-fit:contain;background:#111;border-radius:8px;border:1px solid var(--border);" />
-                  <div style="font-size:11px;color:var(--muted);margin-top:4px;">原始商品图</div>
+                  <img id="prevRawImg" style="width:100%;height:118px;object-fit:contain;background:#111;border-radius:8px;border:1px solid var(--border);cursor:pointer;" onclick="openAssetModal('image', this.src, '原始商品图高清预览')" title="点击放大查看原图" />
+                  <div style="font-size:11px;color:var(--muted);margin-top:4px;">原始商品图（点图放大）</div>
                 </div>
                 <div style="text-align:center;">
-                  <img id="prevCutoutImg" class="checker-bg" style="width:100%;height:110px;object-fit:contain;border-radius:8px;border:1px solid var(--gold);" />
-                  <div style="font-size:11px;color:var(--gold);margin-top:4px;">AI 自动透明抠图</div>
+                  <img id="prevCutoutImg" class="checker-bg" style="width:100%;height:118px;object-fit:contain;border-radius:8px;border:1px solid var(--gold);cursor:pointer;" onclick="openAssetModal('image', this.src, 'AI 神经网络透明抠图高清预览')" title="点击放大查看透明抠图" />
+                  <div style="font-size:11px;color:var(--gold);margin-top:4px;">AI 自动透明抠图（点图放大）</div>
                 </div>
               </div>
+              <div id="cutoutGalleryActions" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;"></div>
             </div>
 
             <div style="margin-bottom:14px;">
               <span style="font-size:12px; color:var(--gold); cursor:pointer; user-select:none;" onclick="toggleManualProd()">
-                ⚙️ <span id="manualToggleTxt">没有链接或需只传1张商品图？点此展开手动上传商品图 / 填品名 ▾</span>
+                ⚙️ <span id="manualToggleTxt">需上传多张商品细节图 / 手动改品名？点此展开上传商品图（支持多选）▾</span>
               </span>
             </div>
 
@@ -347,12 +379,13 @@
                 <input type="text" id="prodSpec" placeholder="选填，如瓶型/桶型/袋装、酸甜口感" />
               </div>
               <div>
-                <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;">拖入商品高清主图（上传瞬间自动完成 AI 神经网络去背景抠图！）</label>
-                <div class="drop-box" style="margin-bottom:0;" onclick="document.getElementById('prodImgInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'product_image')">
-                  <div class="d-main">🖼️ 点击或把【商品正面主图】拖到这里（自动去杂乱背景抠图）</div>
+                <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;">拖入商品高清图（支持一次拖入 1～6 张包装+果肉细节图，自动去背景抠图！）</label>
+                <div class="drop-box" style="margin-bottom:0;" id="prodDropBox" onclick="if(!cutoutBusyCount) document.getElementById('prodImgInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'product_image')">
+                  <div class="d-main">🖼️ 点击或把【1～6张商品正面/果肉细节图】一起拖到这里</div>
+                  <div class="d-sub">第1张设为主包装手拿锁比例垫图，第2张自动用于片中细节展示，AI同时看完全部多张图写本</div>
                   <div id="prodImgPills"></div>
                 </div>
-                <input type="file" id="prodImgInput" accept="image/*" class="hidden" onchange="handleFiles(this.files,'product_image')" />
+                <input type="file" id="prodImgInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files,'product_image')" />
               </div>
             </div>
           </div>
@@ -524,12 +557,14 @@
             </div>
           </div>
 
-          <!-- 任务关联的商品自动抠图快捷检视条 -->
-          <div id="detailCutoutBar" class="hidden" style="display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px;">
-            <img id="detailCutoutThumb" class="checker-bg" style="width:54px;height:54px;object-fit:contain;border-radius:7px;border:1px solid var(--gold);cursor:pointer;" onclick="openAssetModal('image', this.src, '真实商品透明抠图.png')" title="点击放大查看透明抠图" />
-            <div style="font-size:12px;color:var(--muted);line-height:1.5;">
-              <b style="color:var(--green);">✅ 该任务商品已完成 AI 神经网络自动去底抠图（点左侧缩略图可放大）</b><br/>
-              已同步生成「标准画幅白底垫图（锁死手拿比例不乱码）」与「RGBA透明悬浮展示图（中段+片尾自动呈现）」
+          <!-- 任务关联的商品自动抠图快捷检视条（支持多张商品图缩略并排检视） -->
+          <div id="detailCutoutBar" class="hidden" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px;">
+            <div id="detailCutoutThumbsWrap" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <img id="detailCutoutThumb" class="checker-bg" style="width:54px;height:54px;object-fit:contain;border-radius:7px;border:1px solid var(--gold);cursor:pointer;" onclick="openAssetModal('image', this.src, '真实商品透明抠图.png')" title="点击放大查看透明抠图" />
+            </div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;flex:1;min-width:200px;">
+              <b id="detailCutoutTitle" style="color:var(--green);">✅ 该任务商品已完成 AI 神经网络自动去底抠图（点左侧缩略图可放大）</b><br/>
+              已同步生成「标准画幅白底垫图（锁死手拿比例不乱码）」与「RGBA透明悬浮展示图（中段细节+片尾主图自动呈现）」
             </div>
           </div>
 
@@ -701,6 +736,9 @@ let nurtureInputMode = "topic";
 let draftUploadJobId = "";
 let uploadedRefVideos = [];
 let uploadedProdImg = "";
+let draftProductGallery = [];
+let selectedGalleryIdx = 0;
+let cutoutBusyCount = 0;
 let selectedSongs = [];
 let activeJobId = "";
 let pollTimer = null;
@@ -995,27 +1033,150 @@ function selectNurtureInputMode(im) {
   renderModeGrid();
 }
 
-function showProductCutoutPreview(rawUrl, cutoutUrl) {
+function shortFileName(fn, maxLen = 28) {
+  const s = String(fn || "");
+  if (s.length <= maxLen) return s;
+  const dot = s.lastIndexOf(".");
+  const ext = dot > 0 ? s.slice(dot) : "";
+  const keep = Math.max(8, maxLen - ext.length - 4);
+  return s.slice(0, keep) + "…" + ext;
+}
+
+function setCutoutProgressState(busyDelta, pct = 0, labelText = "") {
+  cutoutBusyCount = Math.max(0, cutoutBusyCount + busyDelta);
+  const progCard = document.getElementById("cutoutProgCard");
+  const progFill = document.getElementById("cutoutProgFill");
+  const progTxt = document.getElementById("cutoutProgText");
+  const subBtn = document.getElementById("submitBriefBtn");
+  const linkBtn = document.getElementById("parseLinkBtn");
+
+  if (cutoutBusyCount > 0) {
+    if (progCard) progCard.classList.remove("hidden");
+    if (progFill && pct > 0) progFill.style.width = `${Math.min(100, Math.max(10, pct))}%`;
+    if (progTxt && labelText) progTxt.textContent = labelText;
+    if (subBtn) {
+      subBtn.disabled = true;
+      subBtn.textContent = "⏳ 正在执行 AI 神经网络自动抠图，完成后自动解锁…";
+    }
+    if (linkBtn) linkBtn.disabled = true;
+  } else {
+    if (progCard) progCard.classList.add("hidden");
+    if (subBtn) {
+      subBtn.disabled = false;
+      subBtn.textContent = "🚀 第一步：智能提取并生成合规剧本";
+    }
+    if (linkBtn) linkBtn.disabled = false;
+  }
+}
+
+function appendUrlParams(baseUrl, extraQuery) {
+  if (!baseUrl) return "";
+  return baseUrl + (baseUrl.includes("?") ? "&" : "?") + extraQuery;
+}
+
+function renderDraftProductGallery(galleryList, focusId = "") {
+  draftProductGallery = Array.isArray(galleryList) ? galleryList : [];
   const box = document.getElementById("cutoutCompareBox");
-  if (!box) return;
-  if (!rawUrl && !cutoutUrl) {
-    box.classList.add("hidden");
+  const strip = document.getElementById("cutoutThumbStrip");
+  const titleEl = document.getElementById("cutoutHeaderTitle");
+  const actBox = document.getElementById("cutoutGalleryActions");
+  const pillBox = document.getElementById("prodImgPills");
+
+  if (!draftProductGallery.length) {
+    uploadedProdImg = "";
+    if (box) box.classList.add("hidden");
+    if (strip) strip.innerHTML = "";
+    if (actBox) actBox.innerHTML = "";
+    if (pillBox && !cutoutBusyCount) pillBox.innerHTML = "";
     return;
   }
-  const qTok = `?token=${encodeURIComponent(token)}&t=${Date.now()}`;
-  document.getElementById("prevRawImg").src = apiUrl(rawUrl || cutoutUrl) + qTok;
-  document.getElementById("prevCutoutImg").src = apiUrl(cutoutUrl || rawUrl) + qTok;
-  box.classList.remove("hidden");
+
+  uploadedProdImg = draftProductGallery[0].id || "ready";
+  if (focusId) {
+    const fIdx = draftProductGallery.findIndex(x => x.id === focusId);
+    if (fIdx >= 0) selectedGalleryIdx = fIdx;
+  }
+  if (selectedGalleryIdx >= draftProductGallery.length || selectedGalleryIdx < 0) {
+    selectedGalleryIdx = 0;
+  }
+
+  const qTok = `token=${encodeURIComponent(token)}&t=${Date.now()}`;
+  const cur = draftProductGallery[selectedGalleryIdx];
+  if (titleEl) {
+    titleEl.textContent = `✨ 已完成 AI 神经网络自动抠图（共 ${draftProductGallery.length} 张 · 点击下方缩略图自由切换查看每一张！）`;
+  }
+  if (strip) {
+    strip.innerHTML = draftProductGallery.map((it, idx) => {
+      const thumbSrc = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), qTok);
+      const lbl = idx === 0 ? "图1★主图" : (idx === 1 ? "图2·细节" : `图${idx + 1}`);
+      return `
+        <div class="cutout-thumb-item ${idx === selectedGalleryIdx ? "active" : ""}" onclick="selectGalleryThumb(${idx})">
+          <img class="checker-bg" src="${thumbSrc}" alt="${lbl}" />
+          <div class="ct-lbl">${lbl}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("prevRawImg").src = appendUrlParams(apiUrl(cur.preview_raw || cur.preview_cutout), qTok);
+  document.getElementById("prevCutoutImg").src = appendUrlParams(apiUrl(cur.preview_cutout || cur.preview_raw), qTok);
+
+  if (actBox) {
+    const roleHint = selectedGalleryIdx === 0
+      ? `<span style="font-size:11.5px;color:var(--gold);font-weight:700;">★ 当前为第 1 主图（用于 AI 锁比例手拿垫图与片尾主展台）</span>`
+      : `<button class="btn btn-outline" style="padding:4px 10px;font-size:11.5px;border-color:var(--gold);color:var(--gold);" onclick="manageDraftProductImg('set_primary', '${cur.id}')">⭐ 设为主图（AI手拿垫图）</button>`;
+    actBox.innerHTML = `
+      ${roleHint}
+      <button class="btn btn-outline" style="padding:4px 10px;font-size:11.5px;color:var(--muted);" onclick="manageDraftProductImg('delete', '${cur.id}')">🗑️ 移除此图</button>
+    `;
+  }
+
+  if (pillBox && !cutoutBusyCount) {
+    pillBox.innerHTML = `<span class="file-pill">✅ 已就绪 ${draftProductGallery.length} 张商品高清抠图（上方画廊可切换查看全部 ${draftProductGallery.length} 张）</span>`;
+  }
+  if (box) box.classList.remove("hidden");
+}
+
+function selectGalleryThumb(idx) {
+  selectedGalleryIdx = idx;
+  renderDraftProductGallery(draftProductGallery);
+}
+
+async function manageDraftProductImg(action, imgId) {
+  if (!draftUploadJobId || cutoutBusyCount > 0) return;
+  try {
+    const r = await api(`/api/jobs/${draftUploadJobId}/product-images/action`, {
+      method: "POST",
+      json: { action, id: imgId },
+    });
+    if (action === "set_primary") selectedGalleryIdx = 0;
+    renderDraftProductGallery(r.gallery || []);
+    showToast(action === "set_primary" ? "已将该图设为第1主图" : "已移除该商品图", "green");
+  } catch (e) {
+    showToast(e.message, "red");
+  }
+}
+
+function showProductCutoutPreview(rawUrl, cutoutUrl, galleryArr) {
+  if (Array.isArray(galleryArr)) {
+    renderDraftProductGallery(galleryArr);
+    return;
+  }
+  if (!rawUrl && !cutoutUrl) {
+    renderDraftProductGallery([]);
+    return;
+  }
+  renderDraftProductGallery([{ id: "p1", index: 1, is_primary: true, cutout_ready: !!cutoutUrl, preview_raw: rawUrl, preview_cutout: cutoutUrl }]);
 }
 
 async function parseTuanzhangLink() {
+  if (cutoutBusyCount > 0) return;
   const linkVal = document.getElementById("prodLink").value.trim();
-  if (!linkVal) return showToast("请先粘贴团长给的商品链接", "red");
-  const btn = document.getElementById("parseLinkBtn");
+  if (!linkVal) return showToast("请先粘贴团长给的商品口令或链接", "red");
   const prev = document.getElementById("parsedLinkPreview");
-  btn.disabled = true;
   prev.style.color = "var(--gold)";
-  prev.textContent = "⏳ 正在自动打开链接扒取商品标题、高清主图并执行神经网络自动抠图...";
+  prev.textContent = "⏳ 正在解析口令标题、采集多张商品主图并执行 AI 神经网络自动抠图...";
+  setCutoutProgressState(1, 45, "✂️ 正在从团长口令提取品名与商品图并执行神经网络去底抠图（已完成前自动防误触锁定）…");
   try {
     const jid = await ensureDraftJob();
     const res = await api(`/api/jobs/${jid}/parse-link`, { method: "POST", json: { product_link: linkVal } });
@@ -1023,9 +1184,16 @@ async function parseTuanzhangLink() {
       document.getElementById("prodName").value = res.product_name || "";
       if (res.product_spec) document.getElementById("prodSpec").value = res.product_spec;
       if (res.product_image) uploadedProdImg = res.product_image;
+      const gCount = (res.gallery || []).length;
       prev.style.color = "var(--green)";
-      prev.textContent = `✅ 已提取：${res.product_name} ${res.cutout_ready ? "（高清主图 + AI透明抠图均已就绪！）" : ""}`;
-      if (res.preview_raw) showProductCutoutPreview(res.preview_raw, res.preview_cutout);
+      prev.textContent = `✅ 已精准提取品名：「${res.product_name}」${gCount > 0 ? `（已自动抠好 ${gCount} 张商品图！）` : "（口令已提取品名，你也可展开下方拖入多张商品实拍图）"}`;
+      if (res.gallery && res.gallery.length) {
+        renderDraftProductGallery(res.gallery);
+      } else if (res.preview_raw) {
+        showProductCutoutPreview(res.preview_raw, res.preview_cutout);
+      } else {
+        document.getElementById("manualProdWrap").classList.remove("hidden");
+      }
     } else {
       prev.style.color = "var(--red)";
       prev.textContent = "⚠️ " + (res.error || "未能提取，请展开下方手动上传商品图");
@@ -1035,7 +1203,7 @@ async function parseTuanzhangLink() {
     prev.style.color = "var(--red)";
     prev.textContent = "⚠️ " + e.message;
   } finally {
-    btn.disabled = false;
+    setCutoutProgressState(-1);
   }
 }
 
@@ -1043,6 +1211,8 @@ function clearDraftForm() {
   draftUploadJobId = "";
   uploadedRefVideos = [];
   uploadedProdImg = "";
+  draftProductGallery = [];
+  selectedGalleryIdx = 0;
   selectedSongs = [];
   const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript"];
   for (const id of ids) {
@@ -1056,7 +1226,7 @@ function clearDraftForm() {
   document.getElementById("prodImgPills").innerHTML = "";
   document.getElementById("refVideoInput").value = "";
   document.getElementById("prodImgInput").value = "";
-  showProductCutoutPreview("", "");
+  renderDraftProductGallery([]);
   api("/api/me").then(r => renderSongChips(r.songs)).catch(() => {});
 }
 
@@ -1088,13 +1258,54 @@ function handleDrop(ev, kind) {
 }
 
 async function handleFiles(fileList, kind) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
   const jid = await ensureDraftJob();
-  for (const file of fileList) {
-    const pillBox = document.getElementById(kind === "product_image" ? "prodImgPills" : "refVideoPills");
+
+  if (kind === "product_image") {
+    const capped = files.slice(0, 6);
+    const pillBox = document.getElementById("prodImgPills");
+    setCutoutProgressState(1, 12, `✂️ 正在上传并执行 AI 神经网络自动抠图：第 1 / ${capped.length} 张（请稍候，完成后自动解锁生成按钮）…`);
+    try {
+      for (let i = 0; i < capped.length; i++) {
+        const file = capped[i];
+        const pct = Math.round(((i + 0.35) / capped.length) * 100);
+        setCutoutProgressState(0, pct, `✂️ 正在 AI 神经网络自动抠图：第 ${i + 1} / ${capped.length} 张（${shortFileName(file.name, 22)}）…`);
+        if (pillBox) {
+          pillBox.innerHTML = `<span class="file-pill" style="color:var(--gold);background:rgba(232,190,112,.14);">⏳ 正在抠图 第 ${i + 1}/${capped.length} 张…</span>`;
+        }
+        const res = await fetch(apiUrl(`/api/jobs/${jid}/upload?kind=product_image`), {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token, "X-File-Name": encodeURIComponent(file.name) },
+          body: file,
+        });
+        const j = await res.json();
+        if (!res.ok) {
+          showToast(`第 ${i + 1} 张图片上传失败`, "red");
+          continue;
+        }
+        const donePct = Math.round(((i + 1) / capped.length) * 100);
+        setCutoutProgressState(0, donePct, `✅ 已完成 ${i + 1} / ${capped.length} 张商品抠图…`);
+        if (Array.isArray(j.gallery) && j.gallery.length) {
+          renderDraftProductGallery(j.gallery, j.item_id || "");
+        } else if (j.preview_raw) {
+          showProductCutoutPreview(j.preview_raw, j.preview_cutout);
+        }
+      }
+    } finally {
+      setCutoutProgressState(-1);
+      renderDraftProductGallery(draftProductGallery);
+      document.getElementById("prodImgInput").value = "";
+    }
+    return;
+  }
+
+  for (const file of files) {
+    const pillBox = document.getElementById("refVideoPills");
     const span = document.createElement("span");
     span.className = "file-pill";
-    span.textContent = "⏳ 正在上传 " + file.name + "...";
-    if (kind === "product_image") pillBox.innerHTML = "";
+    span.title = file.name;
+    span.textContent = "⏳ 正在上传 " + shortFileName(file.name, 26) + "...";
     pillBox.appendChild(span);
 
     const res = await fetch(apiUrl(`/api/jobs/${jid}/upload?kind=${kind}`), {
@@ -1104,19 +1315,15 @@ async function handleFiles(fileList, kind) {
     });
     const j = await res.json();
     if (!res.ok) { span.textContent = "❌ 上传失败"; return; }
-    span.textContent = kind === "product_image" && j.cutout_ready
-      ? `✅ ${file.name}（已完成AI神经网络自动抠图！）`
-      : `✅ ${file.name}`;
-    if (kind === "product_image") {
-      uploadedProdImg = j.filename;
-      if (j.preview_raw) showProductCutoutPreview(j.preview_raw, j.preview_cutout);
-    } else {
-      uploadedRefVideos.push(j.filename);
-    }
+    span.textContent = `✅ ${shortFileName(file.name, 28)}`;
+    uploadedRefVideos.push(j.filename);
   }
 }
 
 async function submitBrief() {
+  if (cutoutBusyCount > 0) {
+    return showToast("AI 神经网络正在对商品图自动去背景抠图，请稍等几秒抠图完成后再点生成剧本", "gold");
+  }
   if (!selectedAspect) {
     return showToast("请先在『② 必选视频画幅比例』点选 4:3 或 16:9", "red");
   }
@@ -1605,11 +1812,24 @@ async function loadJobDetail(jid) {
     }
   }
 
-  // 实时展示该任务的商品神经网络自动抠图缩略图
+  // 实时展示该任务的商品神经网络自动抠图缩略图（支持多张全部并排点击放大！）
   const cutBar = document.getElementById("detailCutoutBar");
   if (cutBar) {
     if (j.has_product_cutout && j.mode !== "M7") {
-      document.getElementById("detailCutoutThumb").src = apiUrl(`/api/jobs/${j.job_id}/preview/cutout?token=${encodeURIComponent(token)}`);
+      const pGal = Array.isArray(j.product_gallery) && j.product_gallery.length
+        ? j.product_gallery
+        : [{ id: "p1", preview_cutout: `/api/jobs/${j.job_id}/preview/cutout` }];
+      const wrap = document.getElementById("detailCutoutThumbsWrap");
+      const titleEl = document.getElementById("detailCutoutTitle");
+      if (titleEl) {
+        titleEl.textContent = `✅ 该任务已完成 ${pGal.length} 张商品 AI 神经网络去底抠图（点击任意缩略图全屏放大）`;
+      }
+      if (wrap) {
+        wrap.innerHTML = pGal.map((it, idx) => {
+          const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), `token=${encodeURIComponent(token)}`);
+          return `<img src="${u}" class="checker-bg" style="width:52px;height:52px;object-fit:contain;border-radius:7px;border:1.5px solid ${idx === 0 ? "var(--gold)" : "var(--border)"};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品透明抠图 #${idx + 1}')" title="点击放大查看第 ${idx + 1} 张透明抠图" />`;
+        }).join("");
+      }
       cutBar.classList.remove("hidden");
     } else {
       cutBar.classList.add("hidden");
