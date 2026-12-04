@@ -499,23 +499,30 @@
           <div id="songLibList" style="font-size:13px; color:var(--muted);"></div>
         </div>
 
-        <!-- 管理员账号管控卡片 -->
+        <!-- 管理员账号与一机一码硬件锁管控卡片 -->
         <div class="card hidden" id="adminModal">
           <div class="card-title">
-            <span>🔐 员工工位账号管控（防外传：一键停用即可瞬间踢下线收回权限！）</span>
+            <span>🔐 员工工位账号 & 一机一码硬件锁管控（首次登录自动锁死主板机器码，防私发多台电脑使用！）</span>
             <button class="btn btn-outline" style="padding:4px 10px;" onclick="toggleAdminModal()">关闭</button>
           </div>
           <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-            <input type="text" id="newUName" placeholder="新账号(如 yg05)" style="width:135px;" />
-            <input type="text" id="newUPass" placeholder="密码" style="width:135px;" />
-            <input type="text" id="newULabel" placeholder="备注(如 同行老周)" style="width:165px;" />
-            <select id="newUSkin" style="width:240px;"></select>
+            <input type="text" id="newUName" placeholder="新账号(如 yg05)" style="width:125px;" />
+            <input type="text" id="newUPass" placeholder="密码" style="width:120px;" />
+            <input type="text" id="newULabel" placeholder="备注(如 同行老周)" style="width:150px;" />
+            <select id="newUSkin" style="width:215px;"></select>
+            <select id="newUMaxDev" style="width:155px;">
+              <option value="1">🔒 限1台(一机一码)</option>
+              <option value="2">限2台电脑</option>
+              <option value="3">限3台电脑</option>
+            </select>
             <button class="btn btn-gold" onclick="saveWorkerUser()">新增/更新工位</button>
           </div>
-          <table>
-            <thead><tr><th>账号</th><th>密码</th><th>备注</th><th>专属防撞衫模版系（自动隔离）</th><th>状态</th><th>最后登录IP/时间</th><th>操作</th></tr></thead>
-            <tbody id="adminUsersBody"></tbody>
-          </table>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>账号</th><th>密码</th><th>备注</th><th>专属防撞衫模版系</th><th>🔒 一机一码已绑电脑</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="adminUsersBody"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- 空状态 & 鸿阳好物 10 大全自动工业黑科技总览 -->
@@ -1992,6 +1999,17 @@ async function loadAdminUsers() {
     const optsHtml = skins.map(s =>
       `<option value="${s.skin_id}" ${u.skin_id === s.skin_id ? "selected" : ""}>${s.skin_name}</option>`
     ).join("");
+    const devs = Array.isArray(u.bound_devices) ? u.bound_devices : [];
+    const maxD = Number(u.max_devices || 1);
+    let devHtml = `<span style="color:var(--muted);font-size:12px;">总控不限设备</span>`;
+    if (u.role !== "admin") {
+      if (devs.length > 0) {
+        devHtml = devs.map(d => `<div style="font-size:11.5px;color:var(--gold);line-height:1.45;">💻 <b>${d.device_name || "PC"}</b> <code style="background:rgba(232,190,112,.12);padding:1px 5px;border-radius:4px;">${d.machine_id}</code></div>`).join("")
+          + `<div style="font-size:11px;color:var(--green);margin-top:2px;">已锁死 ${devs.length}/${maxD} 台</div>`;
+      } else {
+        devHtml = `<span style="font-size:11.5px;color:var(--muted);">⏳ 待首次登录自动锁机 (0/${maxD}台)</span>`;
+      }
+    }
     return `
       <tr>
         <td><b>${u.username}</b></td>
@@ -2000,16 +2018,27 @@ async function loadAdminUsers() {
         <td>
           ${u.role === "admin"
             ? `<span class="badge">自营20路矩阵自由切换</span>`
-            : `<select style="padding:5px 8px;font-size:12px;max-width:235px;" onchange="changeWorkerSkin('${u.username}', this.value)">${optsHtml}</select>`}
+            : `<select style="padding:5px 8px;font-size:12px;max-width:215px;" onchange="changeWorkerSkin('${u.username}', this.value)">${optsHtml}</select>`}
         </td>
-        <td style="color:${u.enabled ? 'var(--green)' : 'var(--red)'}">${u.enabled ? '正常启用' : '已封禁'}</td>
-        <td style="font-size:11px;color:var(--muted);">${u.lastIp || '-'} ${u.lastLoginAt ? u.lastLoginAt.slice(5,16).replace('T',' ') : ''}</td>
+        <td>${devHtml}</td>
+        <td style="color:${u.enabled ? 'var(--green)' : 'var(--red)'}">${u.enabled ? '正常' : '已封禁'}</td>
         <td>
-          ${u.role !== 'admin' ? `<button class="btn ${u.enabled ? 'btn-red' : 'btn-green'}" style="padding:4px 10px;font-size:12px;" onclick="toggleUserEnable('${u.username}', ${!u.enabled})">${u.enabled ? '一键停用踢下线' : '恢复启用'}</button>` : '-'}
+          ${u.role !== 'admin' ? `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${devs.length > 0 ? `<button class="btn btn-outline" style="padding:4px 9px;font-size:11.5px;border-color:var(--gold);color:var(--gold);" onclick="unbindWorkerDevices('${u.username}')">🔓 解绑换机</button>` : ''}
+              <button class="btn ${u.enabled ? 'btn-red' : 'btn-green'}" style="padding:4px 9px;font-size:11.5px;" onclick="toggleUserEnable('${u.username}', ${!u.enabled})">${u.enabled ? '停用' : '启用'}</button>
+            </div>
+          ` : '-'}
         </td>
       </tr>
     `;
   }).join("");
+}
+
+async function unbindWorkerDevices(username) {
+  await api("/api/admin/users", { method: "POST", json: { username, action: "unbind_devices" } });
+  showToast(`🔓 已清空工位 ${username} 的旧电脑机器码！下次他在新电脑登录将自动锁死绑定新电脑`, "green");
+  await loadAdminUsers();
 }
 
 async function changeWorkerSkin(username, skin_id) {
@@ -2028,11 +2057,12 @@ async function saveWorkerUser() {
   const password = document.getElementById("newUPass").value.trim();
   const label = document.getElementById("newULabel").value.trim();
   const skin_id = document.getElementById("newUSkin")?.value || "";
+  const max_devices = Number(document.getElementById("newUMaxDev")?.value || 1);
   if (!username || !password) return showToast("请先填写员工账号和密码", "red");
-  await api("/api/admin/users", { method: "POST", json: { username, password, label, skin_id } });
+  await api("/api/admin/users", { method: "POST", json: { username, password, label, skin_id, max_devices } });
   document.getElementById("newUName").value = "";
   document.getElementById("newUPass").value = "";
-  showToast(`工位账号 ${username} 已保存生效`, "green");
+  showToast(`工位账号 ${username} 已保存生效（允许绑定 ${max_devices} 台电脑）`, "green");
   await loadAdminUsers();
 }
 
@@ -2042,7 +2072,7 @@ async function bootApp() {
     currentUser = me.user;
     document.getElementById("loginView").classList.add("hidden");
     document.getElementById("appView").classList.remove("hidden");
-    document.getElementById("userBadge").textContent = `${me.user.label} (${me.user.username})`;
+    document.getElementById("userBadge").textContent = `${me.user.label} (${me.user.username})${me.machine_id ? " · 🔒本机码 " + me.machine_id : ""}`;
     const isAdmin = me.user.role === "admin";
     document.getElementById("adminBtn").classList.toggle("hidden", !isAdmin);
     document.getElementById("copyRemoteSiteBtn").classList.toggle("hidden", !isAdmin);
