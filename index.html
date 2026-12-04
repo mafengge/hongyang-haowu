@@ -1846,13 +1846,22 @@ async function loadJobDetail(jid) {
   badgeEl.textContent = statusToZh(j.status, j.progress);
   badgeEl.className = "status-tag " + (j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run");
 
-  // 实时渲染本单三维成本明细账单
+  // 实时渲染本单三维成本明细账单（含重抽累计次数展示）
   const cs = j.cost_summary || {};
+  const imgCnt = cs.images_count || 0;
+  const imgRuns = cs.images_runs || imgCnt;
+  const vidDone = cs.videos_done || 0;
+  const vidTot = cs.videos_total || 0;
+  const vidRuns = cs.videos_runs || vidDone;
   document.getElementById("costLlmSub").textContent = `🧠 Carbon 编剧分镜 (${cs.llm_calls || 0}次)`;
   document.getElementById("costLlmVal").textContent = `¥${Number(cs.llm_cny || 0).toFixed(2)}`;
-  document.getElementById("costImgSub").textContent = `🖼️ 2K 资产图 (${cs.images_count || 0}张)`;
+  document.getElementById("costImgSub").textContent = imgRuns > imgCnt
+    ? `🖼️ 2K 资产图 (${imgCnt}张·含重抽${imgRuns}次)`
+    : `🖼️ 2K 资产图 (${imgCnt}张)`;
   document.getElementById("costImgVal").textContent = `¥${Number(cs.images_cny || 0).toFixed(2)}`;
-  document.getElementById("costVidSub").textContent = `📹 Seedance 视频 (${cs.videos_done || 0}/${cs.videos_total || 0}条)`;
+  document.getElementById("costVidSub").textContent = vidRuns > vidDone
+    ? `📹 Seedance 视频 (${vidDone}/${vidTot}条·含重抽${vidRuns}次)`
+    : `📹 Seedance 视频 (${vidDone}/${vidTot}条)`;
   document.getElementById("costVidVal").textContent = `¥${Number(cs.videos_cny || 0).toFixed(2)}`;
   document.getElementById("costTotalVal").textContent = `¥${Number(cs.total_cny || 0).toFixed(2)}`;
 
