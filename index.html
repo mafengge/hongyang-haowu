@@ -424,22 +424,34 @@
             </div>
           </div>
 
+          <!-- 模式5专属：支持直接粘贴故事大纲或拖入大纲文档（按内部千万级爆款母本节奏扩写！） -->
+          <div id="m5OutlineWrap" class="hidden" style="margin-bottom:14px;">
+            <label style="display:block;font-size:13px;color:var(--gold);margin-bottom:6px;font-weight:700;">④ 故事大纲 / 核心梗概（选填：可粘贴大纲或拖入下方 .docx 大纲；不填则看商品图全自动原创！）</label>
+            <textarea id="m5StoryOutline" style="min-height:92px;" placeholder="选填：输入你的故事大纲、人物设定或冲突点子，中央大脑将按内部爆款母本快节奏结构扩写为满载纯对话剧本…"></textarea>
+          </div>
+
           <div id="refVideoBoxWrap">
             <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;" id="refVideoLabel">④ 拖入对标视频 (.mp4) 或同行剧本 (.docx/.txt)</label>
             <div class="drop-box" onclick="document.getElementById('refVideoInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'ref_video')">
-              <div class="d-main">📹📄 点击或把【对标视频.mp4 / 同行剧本.docx】拖到这里</div>
-              <div class="d-sub">直接支持微信收到的 Word (.docx) 剧本文件或对标视频</div>
+              <div class="d-main" id="refDropMainTxt">📹📄 点击或把【对标视频.mp4 / 同行剧本.docx】拖到这里</div>
+              <div class="d-sub" id="refDropSubTxt">直接支持微信收到的 Word (.docx) 剧本文件或对标视频</div>
               <div id="refVideoPills"></div>
             </div>
             <input type="file" id="refVideoInput" accept=".docx,.txt,.md,video/*" multiple class="hidden" onchange="handleFiles(this.files,'ref_video')" />
-            <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--gold);margin:-6px 0 14px 2px;cursor:pointer;">
+            <label id="keepDocxLabelWrap" style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--gold);margin:-6px 0 14px 2px;cursor:pointer;">
               <input type="checkbox" id="keepDocxPlot" />
               <span>若传了 .docx 剧本：勾选此项则<b>保留原稿剧情结构</b>（仅自动清洗违禁/功效/真名风险），不勾选则按所选模式扩写换皮</span>
             </label>
           </div>
 
+          <!-- 全模式通用：首稿创作方向/人物设定要求备注 -->
           <div class="field">
-            <label>🎵 配乐歌曲选择（点 ▶ 可试听真歌，点歌名可选 1~3 首随剧情分段切换；不选则自动匹配）</label>
+            <label>💡 创作要求 / 角色与剧情偏好备注（全模式选填，不填则自动最佳发挥）</label>
+            <input type="text" id="initCreativeNote" placeholder="选填，如：女主设为30岁丰满漂亮的返乡老板娘、前3秒冲突要狠、场景多换几个…" />
+          </div>
+
+          <div class="field">
+            <label>🎵 配乐歌曲（点 ▶ 试听；不手动选时，系统自动按剧情情绪智能匹配有人声热歌并跳过空前奏！）</label>
             <div class="song-chips" id="songSelector"></div>
             <audio id="songPreviewAudio" class="hidden"></audio>
           </div>
@@ -613,23 +625,27 @@
             </div>
           </div>
 
-          <!-- 第二步：剧本审阅与确认区 -->
+          <!-- 第二步：全模式通用剧本审阅、推翻重来与 AI 定向改稿工作台 -->
           <div id="scriptReviewArea" class="hidden" style="margin-top:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-              <strong><span class="step-num">2</span>审阅剧本（可直接手动改字，确认无功效/无承诺后点绿色按钮一键出成片）</strong>
+              <strong><span class="step-num">2</span>审阅剧本（全模式支持：推翻重来换新故事 ／ 输入意见让 AI 改稿 ／ 直接手动改字，满意后再点绿色按钮出成片！）</strong>
               <span id="complianceTag" class="badge"></span>
             </div>
             <div id="scriptEstimatorBar" style="background:rgba(79,140,255,.09);border:1px solid rgba(79,140,255,.32);border-radius:9px;padding:8px 12px;margin-top:9px;font-size:12px;color:#cfe0ff;"></div>
             <textarea id="scriptEditor" class="script-editor" oninput="updateScriptEstimate(this.value)"></textarea>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-              <button class="btn btn-outline" onclick="saveScriptManual()">💾 保存手动修改并复检合规</button>
-              <button class="btn btn-green" style="flex:1; font-size:15px; padding:13px;" id="approveStartBtn" onclick="startFullProduction()">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+              <button class="btn btn-outline" onclick="saveScriptManual()">💾 保存我手动改的字</button>
+              <button class="btn btn-outline" style="border-color:rgba(232,190,112,.6);color:var(--gold);" onclick="askAiRegenerateFresh()" title="对这版故事不满意？点此彻底抛弃当前版本，换一套全新人物与冲突重来！">🎲 不满意 · 推翻重来（换全新故事）</button>
+              <button class="btn btn-green" style="flex:1; min-width:240px; font-size:15px; padding:13px;" id="approveStartBtn" onclick="startFullProduction()">
                 ✅ 确认剧本无误，全自动生成 1080p 成片！
               </button>
             </div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="reviseInput" placeholder="如果想让 AI 重改剧本，在这输入一句话修改意见（如：把主角改成东北果农大叔）" />
-              <button class="btn btn-outline" style="white-space:nowrap;" onclick="askAiRevise()">🤖 让AI重改</button>
+            <div style="background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;padding:10px 12px;">
+              <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">🤖 按我的意见让 AI 改稿（模式1～模式7全部支持，可反复改到满意为止）：</div>
+              <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
+                <textarea id="reviseInput" style="flex:1;min-width:240px;min-height:54px;margin:0;padding:9px 11px;font-size:13px;" placeholder="在这里输入你的改稿意见（例如：把女主改成年轻漂亮丰满的果坊老板娘；开头直接掀筐冲突再猛一点；增加果园和夜市的戏…）"></textarea>
+                <button class="btn btn-gold" style="white-space:nowrap;padding:0 18px;" onclick="askAiRevise()">🤖 按此意见让 AI 改稿</button>
+              </div>
             </div>
           </div>
 
@@ -722,7 +738,7 @@ const MODES = [
   { id: "M2", title: "模式2：跨品故事框架嫁接", desc: "传爆款视频(如葡萄酒) + 新商品(如西梅干) → 保留出单冲突框架，自然重写新产品细节", needVideo: true, needProd: true },
   { id: "M3", title: "模式3：二创混剪爆款 → 纯AI剧情剧", desc: "传老二创混剪带货片 + 商品图 → 剥离真人明星画面防封号，改编成纯AI百姓故事", needVideo: true, needProd: true },
   { id: "M4", title: "模式4：感人AI故事短片软植入", desc: "传感人故事短片 + 商品图 → 保留催泪故事主线，把商品当温情道具自然融入", needVideo: true, needProd: true },
-  { id: "M5", title: "模式5：内部王牌母本命题原创", desc: "无需参考视频！只传商品图，直接调用内部千万播放级四大爆单母本写原创", needVideo: false, needProd: true },
+  { id: "M5", title: "模式5：内部王牌母本命题原创（支持传大纲！）", desc: "可粘贴/上传你的故事大纲按内部千万级爆款母本扩写，也可不填大纲只传商品图全自动原创", needVideo: false, needProd: true },
   { id: "M6", title: "模式6：蒸馏外部爆款账号原创", desc: "拖入 1~3 条新对标账号爆款视频实时蒸馏风格 + 商品图生成带货剧", needVideo: true, needProd: true },
   { id: "M7", title: "模式7：纯养号破圈AI短剧（不带货）", desc: "外星人科普 / 感人正能量 / 家庭争议 → 0商品植入，2~3分钟拉爆评论转发养权重", needVideo: true, needProd: false },
 ];
@@ -1001,13 +1017,31 @@ function renderModeGrid() {
     </div>
   `).join("");
   const isM7 = selectedMode === "M7";
+  const isM5 = selectedMode === "M5";
   document.getElementById("ecommerceSection").classList.toggle("hidden", isM7);
   document.getElementById("nurtureSection").classList.toggle("hidden", !isM7);
-  const hideRefVideo = selectedMode === "M5" || (isM7 && nurtureInputMode === "script");
+  const m5Wrap = document.getElementById("m5OutlineWrap");
+  if (m5Wrap) m5Wrap.classList.toggle("hidden", !isM5);
+  const hideRefVideo = isM7 && nurtureInputMode === "script";
   document.getElementById("refVideoBoxWrap").classList.toggle("hidden", hideRefVideo);
+  const keepWrap = document.getElementById("keepDocxLabelWrap");
+  if (keepWrap) keepWrap.classList.toggle("hidden", isM5);
   document.getElementById("refVideoLabel").textContent = isM7
     ? "⑤ 拖入养号参考样片或 .docx 文本（选填，不传也可只填主题直接写）"
-    : "④ 拖入对标视频 (.mp4) 或同行剧本 (.docx/.txt)";
+    : isM5
+      ? "拖入 Word (.docx) / .txt 故事大纲文件（选填，也可直接在上方框打字或不填）"
+      : "④ 拖入对标视频 (.mp4) 或同行剧本 (.docx/.txt)";
+  const dMain = document.getElementById("refDropMainTxt");
+  const dSub = document.getElementById("refDropSubTxt");
+  if (dMain && dSub) {
+    if (isM5) {
+      dMain.textContent = "📄 点击或把【故事大纲 .docx / .txt】拖到这里（选填）";
+      dSub.textContent = "支持 Word 大纲文档自动提取并按内部王牌母本节奏扩写";
+    } else {
+      dMain.textContent = "📹📄 点击或把【对标视频.mp4 / 同行剧本.docx】拖到这里";
+      dSub.textContent = "直接支持微信收到的 Word (.docx) 剧本文件或对标视频";
+    }
+  }
 }
 
 function toggleManualProd() {
@@ -1214,7 +1248,7 @@ function clearDraftForm() {
   draftProductGallery = [];
   selectedGalleryIdx = 0;
   selectedSongs = [];
-  const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript"];
+  const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "m5StoryOutline", "initCreativeNote"];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -1366,6 +1400,12 @@ async function submitBrief() {
   btn.disabled = true;
   try {
     const jid = await ensureDraftJob();
+    const storyOutline = selectedMode === "M5" ? (document.getElementById("m5StoryOutline")?.value.trim() || "") : "";
+    const initNote = document.getElementById("initCreativeNote")?.value.trim() || "";
+    const keepPlotNote = (selectedMode !== "M5" && document.getElementById("keepDocxPlot")?.checked)
+      ? "【特别指令】本次已上传现成参考剧本，请尽量保留原稿完整剧情桥段与转化节奏，仅做人物虚构化避险、砍寒暄提速及零功效零承诺合规清洗！"
+      : "";
+    const mergedNotes = [keepPlotNote, initNote].filter(Boolean).join("\n");
     await api(`/api/jobs/${jid}/submit-brief`, {
       method: "POST",
       json: {
@@ -1377,7 +1417,8 @@ async function submitBrief() {
         product_spec: prodSpec,
         nurture_subtype: nurtureSubtype,
         provided_script: providedScript,
-        extra_notes: document.getElementById("keepDocxPlot")?.checked ? "【特别指令】本次已上传现成参考剧本，请尽量保留原稿完整剧情桥段与转化节奏，仅做人物虚构化避险、砍寒暄提速及零功效零承诺合规清洗！" : "",
+        story_outline: storyOutline,
+        extra_notes: mergedNotes,
         selected_songs: selectedSongs,
         skin_id: document.getElementById("adminSkinSelect")?.value || "mcn_01",
       }
@@ -1895,12 +1936,26 @@ async function saveScriptManual() {
 }
 
 async function askAiRevise() {
+  if (!activeJobId) return;
   const note = document.getElementById("reviseInput").value.trim();
-  if (!note) return showToast("请先输入一句话修改意见", "red");
+  if (!note) return showToast("请先在改稿框输入你的修改意见（若想彻底换个新故事，请直接点『🎲 不满意·推翻重来』）", "red");
   lastLoadedScriptJob = "";
-  await api(`/api/jobs/${activeJobId}/revise-script`, { method: "POST", json: { revision_note: note } });
+  await api(`/api/jobs/${activeJobId}/revise-script`, { method: "POST", json: { revision_note: note, force_fresh: false } });
   document.getElementById("reviseInput").value = "";
-  showToast("已提交修改意见，正在让满血模型重新打磨剧本", "green");
+  showToast("已提交改稿意见，中央大脑正在按你的要求精准重磨剧本…", "green");
+  await loadJobDetail(activeJobId);
+}
+
+async function askAiRegenerateFresh() {
+  if (!activeJobId) return;
+  const optHint = document.getElementById("reviseInput").value.trim();
+  lastLoadedScriptJob = "";
+  await api(`/api/jobs/${activeJobId}/revise-script`, {
+    method: "POST",
+    json: { revision_note: optHint, force_fresh: true },
+  });
+  document.getElementById("reviseInput").value = "";
+  showToast("🎲 已触发推翻重来！正在换一套全新故事冲突与角色设定从零重生成…", "green");
   await loadJobDetail(activeJobId);
 }
 
