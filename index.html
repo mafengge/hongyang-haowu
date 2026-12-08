@@ -650,17 +650,34 @@
           </div>
 
           <div class="field">
-            <label>🎵 背景音乐策略（默认不加 BGM · 仅保留纯净人声与 Sound-Skills 真实剧情拟音，方便后期剪映手动配歌！）</label>
-            <div class="aspect-grid" style="margin-bottom:8px;">
+            <label>🎵 背景音乐策略（默认不加 BGM；若复刻类模式提供了视频或链接，自动提取使用原视频背景音乐；也支持手动上传 BGM！）</label>
+            <div class="aspect-grid" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
               <div class="aspect-btn active" id="bgmModeNoneBtn" onclick="selectBgmMode('none')">
-                🔇 不加背景音乐（默认）<small>纯净人声+剧情实录音效 · 后期手动加歌</small>
+                🔇 默认无 BGM（智能原声）<small>无参考片默认0配乐 · 复刻传视频/链接自动用原片BGM</small>
+              </div>
+              <div class="aspect-btn" id="bgmModeCustomBtn" onclick="selectBgmMode('custom_upload')">
+                📤 手动上传自定义 BGM<small>自由上传本地 .mp3/.wav/.m4a/.mp4 作背景音乐</small>
               </div>
               <div class="aspect-btn" id="bgmModeAutoBtn" onclick="selectBgmMode('auto')">
-                🎵 开启背景音乐<small>可下方手选热歌或按题材自动配乐</small>
+                🎵 选内置热歌库配乐<small>手选曲库热歌或按题材自动配乐</small>
+              </div>
+              <div class="aspect-btn" id="bgmModeForceNoneBtn" onclick="selectBgmMode('force_none')">
+                🔕 强制静音无 BGM<small>即使传了复刻视频也不提取原片BGM · 纯人声</small>
               </div>
             </div>
+            <div id="bgmCustomUploadBox" class="hidden" style="margin-bottom:8px;">
+              <div class="drop-box" style="margin-bottom:6px;padding:11px 12px;" onclick="document.getElementById('customBgmInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'custom_bgm')">
+                <div class="d-main" style="font-size:13px;">📤 点击或拖入您自己的 BGM 音频/视频文件（.mp3 / .wav / .m4a / .aac / .mp4）</div>
+                <div class="d-sub">即使拖入一条含心仪配乐的 .mp4 视频，系统也会自动抽取其音轨并在人物说话时智能闪避混音！</div>
+              </div>
+              <input type="file" id="customBgmInput" accept="audio/*,video/*" class="hidden" onchange="handleFiles(this.files,'custom_bgm')" />
+              <div id="customBgmPills"></div>
+            </div>
             <div id="bgmSongPickerBox" class="hidden">
-              <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">点 ▶ 试听；点击歌名可锁定 1～3 首配乐（不点选则系统按题材自动匹配）：</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <span style="font-size:11.5px;color:var(--muted);">点 ▶ 试听；点击歌名可锁定 1～3 首配乐（不点选则按题材自动匹配）：</span>
+                <button type="button" class="btn btn-outline" style="padding:3px 9px;font-size:11.5px;" onclick="document.getElementById('songUpInput').click()">➕ 上传新歌入永久曲库</button>
+              </div>
               <div class="song-chips" id="songSelector"></div>
             </div>
             <audio id="songPreviewAudio" class="hidden"></audio>
@@ -1263,16 +1280,24 @@ let previewingStyleKey = "vintage_live";
 let selectedImageEngine = localStorage.getItem("hy_image_engine_v2") === "nano_banana" ? "nano_banana" : "image_2_5";
 let reviewImageEngine = selectedImageEngine;
 let selectedBgmMode = "none";
+let uploadedCustomBgmFile = "";
 
 function selectBgmMode(mode) {
-  selectedBgmMode = mode === "auto" ? "auto" : "none";
+  const allowed = ["none", "custom_upload", "auto", "force_none"];
+  selectedBgmMode = allowed.includes(mode) ? mode : "none";
   const bNone = document.getElementById("bgmModeNoneBtn");
+  const bCustom = document.getElementById("bgmModeCustomBtn");
   const bAuto = document.getElementById("bgmModeAutoBtn");
+  const bForceNone = document.getElementById("bgmModeForceNoneBtn");
+  const customBox = document.getElementById("bgmCustomUploadBox");
   const picker = document.getElementById("bgmSongPickerBox");
   if (bNone) bNone.classList.toggle("active", selectedBgmMode === "none");
+  if (bCustom) bCustom.classList.toggle("active", selectedBgmMode === "custom_upload");
   if (bAuto) bAuto.classList.toggle("active", selectedBgmMode === "auto");
+  if (bForceNone) bForceNone.classList.toggle("active", selectedBgmMode === "force_none");
+  if (customBox) customBox.classList.toggle("hidden", selectedBgmMode !== "custom_upload");
   if (picker) picker.classList.toggle("hidden", selectedBgmMode !== "auto");
-  if (selectedBgmMode === "none") {
+  if (selectedBgmMode !== "auto") {
     selectedSongs = [];
   }
 }
@@ -2124,6 +2149,7 @@ function clearDraftForm() {
   uploadedRefVideos = [];
   uploadedProdImg = "";
   uploadedRealTailVideo = "";
+  uploadedCustomBgmFile = "";
   activeRadarImport = null;
   draftProductGallery = [];
   selectedGalleryIdx = 0;
@@ -2141,10 +2167,14 @@ function clearDraftForm() {
   document.getElementById("prodImgPills").innerHTML = "";
   const rtPills = document.getElementById("realTailPills");
   if (rtPills) rtPills.innerHTML = "";
+  const bgmPills = document.getElementById("customBgmPills");
+  if (bgmPills) bgmPills.innerHTML = "";
   document.getElementById("refVideoInput").value = "";
   document.getElementById("prodImgInput").value = "";
   const rtInp = document.getElementById("realTailInput");
   if (rtInp) rtInp.value = "";
+  const cBgmInp = document.getElementById("customBgmInput");
+  if (cBgmInp) cBgmInp.value = "";
   renderDraftProductGallery([]);
   refreshRadarProductBanner();
   api("/api/me").then(r => renderSongChips(r.songs)).catch(() => {});
@@ -2221,6 +2251,39 @@ async function handleFiles(fileList, kind) {
       renderDraftProductGallery(draftProductGallery);
       document.getElementById("prodImgInput").value = "";
     }
+    return;
+  }
+
+  if (kind === "custom_bgm") {
+    const file = files[0];
+    if (!file) return;
+    const pillBox = document.getElementById("customBgmPills");
+    if (pillBox) pillBox.innerHTML = `<span class="file-pill" style="color:var(--gold);">⏳ 正在上传自定义 BGM：${shortFileName(file.name, 26)}…</span>`;
+    const res = await fetch(apiUrl(`/api/jobs/${jid}/upload?kind=custom_bgm`), {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token, "X-File-Name": encodeURIComponent(file.name) },
+      body: file,
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (pillBox) pillBox.innerHTML = `<span class="file-pill" style="color:var(--red);">❌ 自定义 BGM 上传失败</span>`;
+      return;
+    }
+    uploadedCustomBgmFile = j.custom_bgm_file || j.filename || file.name;
+    selectBgmMode("custom_upload");
+    const streamSrc = apiUrl(`/api/jobs/${jid}/preview/custom_bgm?token=${encodeURIComponent(token)}&t=${Date.now()}`);
+    if (pillBox) {
+      pillBox.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(56,201,118,.10);border:1px solid rgba(56,201,118,.35);border-radius:8px;padding:7px 10px;">
+          <span style="font-size:12px;color:var(--green);font-weight:700;">🎵 已挂载专属 BGM：${escProdHtml(shortFileName(file.name, 28))}</span>
+          <audio controls preload="none" src="${streamSrc}" style="height:28px;max-width:240px;"></audio>
+          <b style="color:var(--red);font-size:12px;cursor:pointer;margin-left:auto;" onclick="event.stopPropagation(); clearCustomBgmFile()">[移除]</b>
+        </div>
+      `;
+    }
+    const cInp = document.getElementById("customBgmInput");
+    if (cInp) cInp.value = "";
+    showToast("已成功挂载您上传的自定义 BGM！成片合成时将自动配平响度并做人声智能闪避。", "green");
     return;
   }
 
@@ -2374,6 +2437,10 @@ async function submitBrief() {
     if (!doAutoClean) return;
     const cleanedOk = await cleanDraftProductFaces("");
     if (!cleanedOk) return;
+  }
+
+  if (selectedBgmMode === "custom_upload" && !uploadedCustomBgmFile) {
+    return showToast("您已选中『📤 手动上传自定义 BGM』，请先点击上传框选择一个音频或视频文件（或切回『🔇 默认无 BGM』）！", "gold", 4500);
   }
 
   const userLjKey = document.getElementById("userLinjingKey").value.trim();
@@ -3432,6 +3499,20 @@ async function clearRealTailVideo() {
     }).catch(() => {});
   }
   showToast("已移除片尾真品实拍片段", "green");
+}
+
+async function clearCustomBgmFile() {
+  uploadedCustomBgmFile = "";
+  const pillBox = document.getElementById("customBgmPills");
+  if (pillBox) pillBox.innerHTML = "";
+  if (draftUploadJobId) {
+    await api(`/api/jobs/${draftUploadJobId}/product-images/action`, {
+      method: "POST",
+      json: { action: "clear_custom_bgm" },
+    }).catch(() => {});
+  }
+  selectBgmMode("none");
+  showToast("已移除自定义 BGM，恢复默认策略", "green");
 }
 
 let availableUserSkins = [];
