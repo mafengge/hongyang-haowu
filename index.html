@@ -352,15 +352,15 @@
             </div>
           </div>
 
-          <!-- 资产图生图大模型选择（默认优先高价旗舰模型保最高画质；邯郸工位自动隐藏不开放） -->
+          <!-- 资产图生图大模型选择（默认 Image 2.5 超写实哑光毛孔质感；邯郸工位自动隐藏不开放） -->
           <div class="field hidden" id="imgEngineWrap">
-            <label>🖼️ 资产图生图模型（默认优先调高价旗舰模型保最高画质！）</label>
+            <label>🖼️ 资产图生图模型（默认 Image 2.5 超写实原生毛孔哑光实拍感，告别油光蜡像脸！）</label>
             <div class="aspect-grid">
-              <div class="aspect-btn active" id="engNanoBtn" onclick="selectImageEngine('nano_banana')">
-                🍌 Nano Banana Pro<small>¥0.30/张 · 最贵旗舰2K优先（推荐）</small>
+              <div class="aspect-btn active" id="engImg25Btn" onclick="selectImageEngine('image_2_5')">
+                📸 Image 2.5 超写实版<small>默认推荐 · 真实毛孔哑光胶片感</small>
               </div>
-              <div class="aspect-btn" id="engImg25Btn" onclick="selectImageEngine('image_2_5')">
-                📸 Image 2.5 高配版<small>¥0.06/张起 · 贵档通道优先</small>
+              <div class="aspect-btn" id="engNanoBtn" onclick="selectImageEngine('nano_banana')">
+                🍌 Nano Banana Pro<small>¥0.30/张 · 适合3D动画/高饱和海报</small>
               </div>
             </div>
           </div>
@@ -512,6 +512,7 @@
                     <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">① BGM 背景音乐策略</label>
                     <select id="m7CloneBgmSel" style="width:100%;font-size:12px;padding:7px 8px;">
                       <option value="source_bgm">🎵 自动提取复用原片 1:1 纯净 BGM（默认推荐）</option>
+                      <option value="no_bgm">🔇 不加背景音乐（后期剪映手动配歌）</option>
                       <option value="library_match">🎶 从本地热门曲库智能匹配（或下方手选）</option>
                     </select>
                   </div>
@@ -643,12 +644,23 @@
           <!-- 全模式通用：首稿创作方向/人物设定要求备注 -->
           <div class="field">
             <label>💡 创作要求 / 角色与剧情偏好备注（全模式选填，不填则自动最佳发挥）</label>
-            <input type="text" id="initCreativeNote" placeholder="选填，如：女主设为30岁丰满漂亮的返乡老板娘、前3秒冲突要狠、场景多换几个…" />
+            <input type="text" id="initCreativeNote" placeholder="选填，如：主角设为朴实硬气的果园老把式、前3秒冲突要狠、场景多换几个…" />
           </div>
 
           <div class="field">
-            <label>🎵 配乐歌曲（点 ▶ 试听；不手动选时，系统自动按剧情情绪智能匹配有人声热歌并跳过空前奏！）</label>
-            <div class="song-chips" id="songSelector"></div>
+            <label>🎵 背景音乐策略（默认不加 BGM · 仅保留纯净人声与 Sound-Skills 真实剧情拟音，方便后期剪映手动配歌！）</label>
+            <div class="aspect-grid" style="margin-bottom:8px;">
+              <div class="aspect-btn active" id="bgmModeNoneBtn" onclick="selectBgmMode('none')">
+                🔇 不加背景音乐（默认）<small>纯净人声+剧情实录音效 · 后期手动加歌</small>
+              </div>
+              <div class="aspect-btn" id="bgmModeAutoBtn" onclick="selectBgmMode('auto')">
+                🎵 开启背景音乐<small>可下方手选热歌或按题材自动配乐</small>
+              </div>
+            </div>
+            <div id="bgmSongPickerBox" class="hidden">
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">点 ▶ 试听；点击歌名可锁定 1～3 首配乐（不点选则系统按题材自动匹配）：</div>
+              <div class="song-chips" id="songSelector"></div>
+            </div>
             <audio id="songPreviewAudio" class="hidden"></audio>
           </div>
 
@@ -870,10 +882,10 @@
             <div id="scriptEstimatorBar" style="background:rgba(79,140,255,.09);border:1px solid rgba(79,140,255,.32);border-radius:9px;padding:8px 12px;margin-top:9px;font-size:12px;color:#cfe0ff;"></div>
             <textarea id="scriptEditor" class="script-editor" oninput="updateScriptEstimate(this.value)"></textarea>
             <div id="reviewImgEngineBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:rgba(232,190,112,.08);border:1px solid rgba(232,190,112,.35);border-radius:9px;padding:8px 12px;margin-bottom:10px;">
-              <span style="font-size:12.5px;color:var(--gold);font-weight:700;">🖼️ 本单 2K 资产图生成模型（优先跑贵档高质通道，开跑前可随时切换）：</span>
+              <span style="font-size:12.5px;color:var(--gold);font-weight:700;">🖼️ 本单 2K 资产图生成模型（默认 Image 2.5 超写实哑光质感，开跑前可随时切换）：</span>
               <div style="display:inline-flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-outline" id="revEngNanoBtn" style="padding:5px 12px;font-size:12px;" onclick="selectReviewImageEngine('nano_banana')">🍌 Nano Banana Pro (旗舰¥0.30/张)</button>
-                <button type="button" class="btn btn-outline" id="revEngImg25Btn" style="padding:5px 12px;font-size:12px;" onclick="selectReviewImageEngine('image_2_5')">📸 Image 2.5 (高配贵档优先)</button>
+                <button type="button" class="btn btn-outline" id="revEngImg25Btn" style="padding:5px 12px;font-size:12px;" onclick="selectReviewImageEngine('image_2_5')">📸 Image 2.5 超写实版 (默认推荐)</button>
+                <button type="button" class="btn btn-outline" id="revEngNanoBtn" style="padding:5px 12px;font-size:12px;" onclick="selectReviewImageEngine('nano_banana')">🍌 Nano Banana Pro (¥0.30/张)</button>
               </div>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
@@ -886,7 +898,7 @@
             <div style="background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;padding:10px 12px;">
               <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">🤖 按我的意见让 AI 改稿（模式1～模式7全部支持，可反复改到满意为止）：</div>
               <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
-                <textarea id="reviseInput" style="flex:1;min-width:240px;min-height:54px;margin:0;padding:9px 11px;font-size:13px;" placeholder="在这里输入你的改稿意见（例如：把女主改成年轻漂亮丰满的果坊老板娘；开头直接掀筐冲突再猛一点；增加果园和夜市的戏…）"></textarea>
+                <textarea id="reviseInput" style="flex:1;min-width:240px;min-height:54px;margin:0;padding:9px 11px;font-size:13px;" placeholder="在这里输入你的改稿意见（例如：开头直接掀箱冲突再猛一点；台词再接地气一点；增加果园和车间验货的戏…）"></textarea>
                 <button class="btn btn-gold" style="white-space:nowrap;padding:0 18px;" onclick="askAiRevise()">🤖 按此意见让 AI 改稿</button>
               </div>
             </div>
@@ -1246,8 +1258,22 @@ let selectedMode = "M1";
 let selectedAspect = "4:3"; // 默认锁定 4:3 黄金画幅，用户可随时点击切换 16:9！
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
-let selectedImageEngine = localStorage.getItem("hy_image_engine") === "image_2_5" ? "image_2_5" : "nano_banana";
+let selectedImageEngine = localStorage.getItem("hy_image_engine_v2") === "nano_banana" ? "nano_banana" : "image_2_5";
 let reviewImageEngine = selectedImageEngine;
+let selectedBgmMode = "none";
+
+function selectBgmMode(mode) {
+  selectedBgmMode = mode === "auto" ? "auto" : "none";
+  const bNone = document.getElementById("bgmModeNoneBtn");
+  const bAuto = document.getElementById("bgmModeAutoBtn");
+  const picker = document.getElementById("bgmSongPickerBox");
+  if (bNone) bNone.classList.toggle("active", selectedBgmMode === "none");
+  if (bAuto) bAuto.classList.toggle("active", selectedBgmMode === "auto");
+  if (picker) picker.classList.toggle("hidden", selectedBgmMode !== "auto");
+  if (selectedBgmMode === "none") {
+    selectedSongs = [];
+  }
+}
 
 function canUserSelectImageEngine(u) {
   if (!u) return false;
@@ -1259,8 +1285,8 @@ function canUserSelectImageEngine(u) {
 }
 
 function selectImageEngine(eng) {
-  selectedImageEngine = eng === "image_2_5" ? "image_2_5" : "nano_banana";
-  localStorage.setItem("hy_image_engine", selectedImageEngine);
+  selectedImageEngine = eng === "nano_banana" ? "nano_banana" : "image_2_5";
+  localStorage.setItem("hy_image_engine_v2", selectedImageEngine);
   const bNano = document.getElementById("engNanoBtn");
   const b25 = document.getElementById("engImg25Btn");
   if (bNano) bNano.classList.toggle("active", selectedImageEngine === "nano_banana");
@@ -1268,7 +1294,7 @@ function selectImageEngine(eng) {
 }
 
 function selectReviewImageEngine(eng) {
-  reviewImageEngine = eng === "image_2_5" ? "image_2_5" : "nano_banana";
+  reviewImageEngine = eng === "nano_banana" ? "nano_banana" : "image_2_5";
   const rNano = document.getElementById("revEngNanoBtn");
   const r25 = document.getElementById("revEngImg25Btn");
   if (rNano) {
@@ -2100,6 +2126,7 @@ function clearDraftForm() {
   draftProductGallery = [];
   selectedGalleryIdx = 0;
   selectedSongs = [];
+  selectBgmMode("none");
   const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "m7CloneLinkInput", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
   for (const id of ids) {
     const el = document.getElementById(id);
@@ -2392,7 +2419,8 @@ async function submitBrief() {
         provided_script: providedScript,
         story_outline: storyOutline,
         extra_notes: mergedNotes,
-        selected_songs: selectedSongs,
+        bgm_mode: selectedBgmMode,
+        selected_songs: selectedBgmMode === "auto" ? selectedSongs : [],
         skin_id: document.getElementById("adminSkinSelect")?.value || "",
       }
     });
@@ -4028,9 +4056,12 @@ async function bootApp(throwOnError = false) {
       skinWrap.classList.toggle("hidden", !showSkinPicker);
       const skinLbl = document.getElementById("adminSkinLabel");
       if (skinLbl) {
+        const badgeSkinCnt = availableUserSkins.filter(s => s.skin_id !== "clean_no_badge").length;
         skinLbl.textContent = isAdmin
-          ? "🎨 矩阵账号防撞衫模版（20套独立字幕/花字/展台/音效/海报，全避开外部工位样式）"
-          : `📱 选择发片店号高定防撞模版（专属 ${availableUserSkins.length} 套院线级包装 · 一号一模版防平台同质化）`;
+          ? "🎨 矩阵账号防撞衫模版（20套独立字幕/花字/展台/音效/海报 + 可选『无花字』净版）"
+          : (badgeSkinCnt > 1
+              ? `📱 选择发片店号高定防撞模版（专属 ${badgeSkinCnt} 套院线级包装 + 可选『无花字』净版）`
+              : "🎨 画面花字与视觉包装（默认专属带花字包装 · 可随时切换『无花字』原生实拍纯净风）");
       }
       if (showSkinPicker) {
         renderUserSkinSelectors();
