@@ -300,9 +300,13 @@
       <div class="brand">
         <strong>🎬 鸿阳好物 · AI 剧情带货 7 合 1 智能工作台</strong>
         <span class="badge" id="userBadge"></span>
+        <span class="badge hidden" id="envRoleBadge"></span>
         <span class="badge" style="background:rgba(56,201,118,.14);color:var(--green);border-color:rgba(56,201,118,.4);">⚡ 0反重力额度 · 独立满血引擎</span>
       </div>
       <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap;">
+        <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(56,201,118,.75);background:rgba(56,201,118,.15);color:var(--green);font-weight:800;" id="workerOtaBtn" onclick="applyWorkerOtaManual(this)" title="总控已发布新功能/新补丁：您可在当前视频跑完后随时点此一键升级，全程不打断正在运行的任务">✨ 有新版本可更新</button>
+        <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(56,201,118,.5);color:var(--green);font-weight:700;" id="adminPublishBtn" onclick="openReleasePublishModal()" title="开发/生产双轨物理隔离：平时改代码不影响外部工位，全部改完测通后点此一键排空发布">🛡️ 线上版本管控</button>
+        <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(79,140,255,.72);background:rgba(79,140,255,.14);color:#b9d3ff;font-weight:800;" id="prodDashTopBtn" onclick="openProductionDashboardModal()" title="0费用永久留痕：实时查看谁在线/正在生产哪条视频、每人生产多少条、每条详细记录与Excel导出">📊 生产监控与台账<span id="prodDashLiveBadge" class="hidden" style="background:var(--green);color:#07150d;border-radius:99px;padding:1px 6px;font-size:11px;font-weight:800;margin-left:5px;">0在产</span></button>
         <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(232,190,112,.7);background:rgba(232,190,112,.1);color:var(--gold);font-weight:800;" id="radarTopBtn" onclick="openCompetitorRadarModal()" title="仅我方三个自营账号可见：读取娱姬/娱堂/娱魅实时抓新清单，1小时内极速跟拍">📡 娱堂/娱魅新片雷达<span id="radarUnseenBadge" class="hidden" style="background:var(--red);color:#fff;border-radius:99px;padding:1px 6px;font-size:11px;margin-left:5px;">0</span></button>
         <button class="btn btn-outline" id="soundToggleBtn" style="padding:6px 11px;font-size:12.5px;" onclick="toggleSoundBell()" title="任务写完剧本或烤好1080p成片时，自动发出清脆的微波炉『叮——！』提示音">🔔 提示音: 开</button>
         <button class="btn btn-outline" style="padding:6px 10px;font-size:12.5px;" onclick="playMicrowaveDing('completed', true)" title="点此试听微波炉转好『叮——！』声">🔊 试听叮声</button>
@@ -332,12 +336,18 @@
 
           <div class="field">
             <label>② 视频画幅比例（默认锁定 4:3，可随时切换 16:9）</label>
-            <div class="aspect-grid">
+            <div class="aspect-grid" id="mainAspectGrid">
+              <div class="aspect-btn hidden" id="aspAuto" onclick="selectAspect('auto')">
+                🎯 自动跟随原片画幅<small>自动识别 9:16 / 4:3 / 16:9（复刻推荐）</small>
+              </div>
               <div class="aspect-btn active" id="asp43" onclick="selectAspect('4:3')">
                 📱 4:3 满屏大字版<small>1440×1080（默认主力 · 手机冲击力最强）</small>
               </div>
               <div class="aspect-btn" id="asp169" onclick="selectAspect('16:9')">
                 🎞️ 16:9 电影宽屏版<small>1920×1080（院线宽银幕叙事/横屏）</small>
+              </div>
+              <div class="aspect-btn hidden" id="asp916" onclick="selectAspect('9:16')">
+                📲 9:16 满屏竖屏版<small>1080×1920（抖音原生竖屏满幅）</small>
               </div>
             </div>
           </div>
@@ -355,10 +365,13 @@
             </div>
           </div>
 
-          <!-- 仅管理员可见：自营 20 路矩阵号防撞衫独立视觉声学模版选择（外部工位静默锁死各自专属家族，看不到此项！） -->
+          <!-- 矩阵多店防撞衫独立视觉声学模版选择（仅管理员20路矩阵 & 王亚专属10套高定店群可见；其余工位静默锁死各自专属家族！） -->
           <div class="field hidden" id="adminSkinWrap" style="background:rgba(79,140,255,.07);border:1px solid rgba(79,140,255,.32);border-radius:11px;padding:10px 12px;">
-            <label style="color:#9ec2ff;margin-bottom:5px;">🎨 矩阵账号防撞衫模版（20套独立字幕/花字/展台/音效/海报，全避开王哥样式）</label>
-            <select id="adminSkinSelect" onchange="localStorage.setItem('hy_mcn_skin', this.value)"></select>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <label id="adminSkinLabel" style="color:#9ec2ff;margin-bottom:0;">🎨 矩阵账号防撞衫模版（一号一模版独立字幕/花字/音效/海报）</label>
+              <button type="button" class="btn btn-outline" style="padding:2px 8px;font-size:11px;color:var(--gold);border-color:rgba(232,190,112,.45);" onclick="editCurrentSkinAlias()">✏️ 备注手机店名</button>
+            </div>
+            <select id="adminSkinSelect" onchange="rememberSelectedSkinChoice(this.value)"></select>
           </div>
 
           <!-- 带货模式专属：支持整段抖音口令直接粘入 + 1~6张多商品图自动抠图切换画廊 + 防误触进度锁！ -->
@@ -400,6 +413,7 @@
                 </div>
               </div>
               <div id="cutoutGalleryActions" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;"></div>
+              <div id="draftFaceRiskBox" class="hidden" style="margin-top:9px;background:rgba(255,92,92,.12);border:1.5px solid rgba(255,92,92,.65);border-radius:9px;padding:9px 11px;font-size:12px;line-height:1.55;"></div>
             </div>
 
             <div style="margin-bottom:14px;">
@@ -468,12 +482,55 @@
           <div id="nurtureSection" class="hidden">
             <div class="field">
               <label>③ 选择纯养号破圈赛道类型</label>
-              <div class="aspect-grid" style="margin-bottom:10px;">
+              <div class="aspect-grid" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
                 <div class="aspect-btn active" id="subTouch" onclick="selectNurtureSub('touching_story')">
                   ❤️ AI 感人正能量<small>旧梦/拾光/海林 千万赞四引擎蒸馏</small>
                 </div>
                 <div class="aspect-btn" id="subAlien" onclick="selectNurtureSub('alien_scifi')">
                   🛸 外星人科普奇观<small>脑洞观测 / 宇宙未解悬念</small>
+                </div>
+                <div class="aspect-btn" id="subClone" onclick="selectNurtureSub('universal_clone')">
+                  🎬 通用 AI 视频复刻<small>全题材1:1换皮 · 碎云重排+跟原片节奏</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- M7新增物理隔离子功能：通用 AI 视频全息复刻面板（零题材预设 · 全片动态视频直读 + 原片同款节奏/色调/BGM） -->
+            <div id="m7UniversalCloneWrap" class="hidden">
+              <div id="dyCookieStatusBar" style="background:rgba(79,140,255,.08);border:1px solid rgba(79,140,255,.32);border-radius:10px;padding:8px 11px;margin-bottom:10px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span id="dyCookieStatusTxt" style="color:#c8dcff;">🔍 正在检测抖音链接抓取通道就绪状态…</span>
+                <button type="button" class="btn btn-outline" style="padding:3px 9px;font-size:11.5px;" onclick="refreshDouyinCookieStatus(true)">🔄 重新检测</button>
+              </div>
+              <div class="field">
+                <label style="color:var(--gold);font-weight:700;">🔗 粘贴要复刻的【单条抖音 AI 视频分享口令或链接】（或直接拖入下方 .mp4 视频文件，全种类题材通吃！）</label>
+                <textarea id="m7CloneLinkInput" style="min-height:76px;font-size:13px;line-height:1.5;" oninput="onCloneLinkInputChanged()" placeholder="直接粘贴单条抖音 AI 对话视频分享口令/链接（无论外星科普、古代骗局、AI温情、奇闻反转等任何种类，AI将从头到尾看完整个视频画面+校准文字，1:1复刻原片样式、节奏与同款纯净BGM，并自动换皮与去AI味优化！）"></textarea>
+              </div>
+              <div class="m7-ctrl-box" style="margin-bottom:12px;">
+                <div style="font-size:12.5px;color:var(--gold);font-weight:800;">🎛️ 全息复刻参数（默认 100% 自动跟随原片样式、节奏、时长±20s 与同款纯净 BGM，一般保持默认即可）</div>
+                <div class="m7-grid-2">
+                  <div>
+                    <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">① BGM 背景音乐策略</label>
+                    <select id="m7CloneBgmSel" style="width:100%;font-size:12px;padding:7px 8px;">
+                      <option value="source_bgm">🎵 自动提取复用原片 1:1 纯净 BGM（默认推荐）</option>
+                      <option value="library_match">🎶 从本地热门曲库智能匹配（或下方手选）</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">② 视觉画风与材质</label>
+                    <select id="m7CloneStyleSel" style="width:100%;font-size:12px;padding:7px 8px;">
+                      <option value="auto_follow">🤖 100% 自动跟随原片画风与世界观（默认）</option>
+                      <option value="vintage_live">🎞️ 强制转为超写实胶片真人风</option>
+                      <option value="3d_warm_anim">🎨 强制转为高精 3D 电影动画风</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="margin-top:8px;">
+                  <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:4px;">③ 碎云重排分镜后的节奏快慢</label>
+                  <select id="m7ClonePacingSel" style="width:100%;font-size:12px;padding:7px 8px;">
+                    <option value="auto_follow">🎯 100% 跟随原片实测快慢与呼吸（默认推荐 · 时长对齐原片±20s）</option>
+                    <option value="faster">⚡ 在原片实测节奏上再提速约 20%（更紧凑快切）</option>
+                    <option value="slower">🎞️ 在原片实测节奏上略微放慢舒缓（留更多镜头呼吸）</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -497,7 +554,7 @@
               </div>
             </div>
 
-            <div class="field">
+            <div class="field" id="m7InputModeField">
               <label>④ 选择剧本输入方式</label>
               <div class="aspect-grid" style="margin-bottom:10px;">
                 <div class="aspect-btn active" id="inpTopicBtn" onclick="selectNurtureInputMode('topic')">
@@ -670,7 +727,10 @@
           <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border);">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
               <strong style="font-size:14px;color:var(--gold);">🌐 全国分布式工位实时遥测 & 远程成片归档看板（免问员工要截图）</strong>
-              <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="loadWorkerTelemetryAndCatalogs()">🔄 刷新遥测与片库</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-gold" style="padding:4px 11px;font-size:12px;" onclick="openProductionDashboardModal()">📊 打开全盘生产监控与永久产量台账</button>
+                <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="loadWorkerTelemetryAndCatalogs()">🔄 刷新遥测与片库</button>
+              </div>
             </div>
             <div id="adminWorkerTelemetryBox" style="font-size:12.5px;color:var(--muted);">正在加载各工位实时状态…</div>
           </div>
@@ -781,6 +841,18 @@
               <a id="dlCov34Btn" class="btn btn-outline" target="_blank">🖼️ 下载 3:4 院线封面 (.jpg)</a>
               <a id="dlQaAssetsBtn" class="btn btn-outline" target="_blank">🔍 查看 2K 资产审图表</a>
               <a id="dlQaFinalBtn" class="btn btn-outline" target="_blank">🎞️ 查看成片16帧联系表</a>
+            </div>
+
+            <!-- 随片附带：3套可选合规发片标题 + 话题标签 + 作者首评置顶引导词 -->
+            <div id="publishCopyArea" style="margin-top:15px;padding-top:14px;border-top:1px dashed rgba(232,190,112,.38);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                <div>
+                  <strong style="font-size:14px;color:var(--gold);">📋 随片配套 · 3套合规高转化发片标题 & 作者置顶首评（员工任选1套一键复制）</strong>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">已过零功效 · 零售后承诺 · 零违规导流词硬门禁｜发片记得勾选平台官方「AI生成内容声明」</div>
+                </div>
+                <button type="button" id="regenPublishCopyBtn" class="btn btn-outline" style="padding:5px 11px;font-size:12px;border-color:rgba(232,190,112,.55);color:var(--gold);" onclick="regeneratePublishCopyPacks()">🔄 换一批（再生成3套）</button>
+              </div>
+              <div id="publishCopyCardsGrid" style="display:grid;gap:10px;"></div>
             </div>
           </div>
 
@@ -907,9 +979,13 @@
           <strong style="font-size:18px;color:var(--gold);">⚡ 娱堂「一鱼三吃」爆品矩阵裂变（免重传商品图·0重复抠图）</strong>
           <button class="btn btn-outline" style="padding:5px 12px;" onclick="closeFissionModal()">✖ 关闭</button>
         </div>
-        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px;">
           复刻 <b>.娱堂. / 娱魅</b> 同一款万紫千红连爆 <b>8.1万赞 + 4.3万赞 + 5643赞</b> 的标准工业化打法：直接继承母单已抠好的透明商品图与事实卡，一键派生全新防撞剧本并行开跑！
         </p>
+        <div id="fissionSkinWrap" class="hidden" style="background:rgba(79,140,255,.08);border:1px solid rgba(79,140,255,.32);border-radius:10px;padding:9px 12px;margin-bottom:12px;">
+          <label style="font-size:12px;color:#9ec2ff;display:block;margin-bottom:5px;font-weight:700;">📱 派生新单绑定的店号防撞模版（多号分发建议选不同店号模版）：</label>
+          <select id="fissionSkinSelect" style="width:100%;"></select>
+        </div>
         <div style="display:grid;gap:10px;">
           <div class="mode-item" onclick="submitFissionClone('hook_v2')" style="padding:13px 15px;">
             <div class="m-head" style="color:var(--gold);">🔥 配方一：升级前 30 秒黄金强钩子 V2 版（同画幅测爆率）</div>
@@ -960,6 +1036,28 @@
       </div>
     </div>
 
+    <!-- 🔔 抖音链接抓取未检测到浏览器登录 Cookie 引导弹窗 -->
+    <div id="douyinCookieModal" class="modal-mask hidden" style="z-index:130;" onclick="if(event.target===this) closeDouyinCookieModal()">
+      <div class="modal-box" style="max-width:560px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <strong style="font-size:17px;color:var(--gold);">🔔 需登录抖音网页版以提取无水印原视频</strong>
+          <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeDouyinCookieModal()">✖ 关闭</button>
+        </div>
+        <div id="douyinCookieModalMsg" style="font-size:13.5px;color:#e8ecf4;line-height:1.65;margin-bottom:14px;">
+          检测到您粘贴了抖音分享链接，但当前浏览器（Chrome 或 Edge）尚未登录抖音账号，导致无法直接拉取无水印有声原视频流。
+        </div>
+        <div style="background:rgba(232,190,112,.09);border:1px solid rgba(232,190,112,.4);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#f5e6c8;line-height:1.6;margin-bottom:15px;">
+          <b>任选以下一种方式即可立即解决：</b><br/>
+          ① 点击下方<b>【🌐 打开抖音网页版扫码登录】</b>（用 Chrome 或 Edge 登录任意抖音号后，回到本页点【我已登录，重新检测】即可永久自动免密抓取）；<br/>
+          ② 或者直接把已经保存下来的 <b>.mp4 视频文件</b> 拖进页面上的视频上传框（无需登录抖音，100% 直跑）！
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          <a href="https://www.douyin.com/" target="_blank" rel="noopener" class="btn btn-outline" style="text-decoration:none;padding:8px 14px;">🌐 打开抖音网页版扫码登录</a>
+          <button type="button" class="btn btn-gold" style="padding:8px 15px;" onclick="recheckDouyinCookieFromModal()">🔄 我已登录，重新检测</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 画风样片与三联高清剧照对比预览弹窗（超写实胶片真人风 vs 拾光同款3D温情动画风） -->
     <div id="styleDemoModal" class="modal-mask hidden" style="z-index:115;" onclick="if(event.target===this) closeStyleDemoModal()">
       <div class="modal-box" style="max-width:960px;">
@@ -977,6 +1075,138 @@
         <video id="styleDemoPlayer" controls loop playsinline style="width:100%;max-height:44vh;background:#000;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;"></video>
         <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:6px;">📸 千万赞标杆实测剧照光影采样（点击任意剧照可全屏放大细看皮肤/毛发/置景质感）：</div>
         <div id="styleDemoStillsRow" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+      </div>
+    </div>
+
+    <!-- 📊 管理员专属：全工位实时生产监控 & 永久产量台账全屏看板（0费用 · 永久留痕 · 外部工位不可见） -->
+    <div id="prodDashboardModal" class="modal-mask hidden" style="z-index:122;" onclick="if(event.target===this) closeProductionDashboardModal()">
+      <div class="modal-box" style="max-width:1260px;max-height:92vh;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <strong style="font-size:18px;color:var(--gold);">📊 全工位实时生产监控 & 永久产量总台账</strong>
+              <span class="badge" style="background:rgba(56,201,118,.14);color:var(--green);border-color:rgba(56,201,118,.4);font-size:11.5px;">⚡ 0费用 · 0 Token · 本地永久留痕</span>
+            </div>
+            <div id="prodDashSubMeta" style="font-size:12px;color:var(--muted);margin-top:3px;">正在同步全盘工位实时状态与历史产量…</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:11.5px;color:var(--green);"><i class="blink-dot"></i>4秒无感刷新中</span>
+            <button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" onclick="loadProductionDashboard(true)">🔄 立即刷新</button>
+            <button class="btn btn-gold" style="padding:6px 13px;font-size:12.5px;" onclick="exportProductionLedgerCsv()">📥 导出 Excel (CSV) 台账</button>
+            <button class="btn btn-outline" style="padding:6px 13px;font-size:12.5px;" onclick="closeProductionDashboardModal()">✖ 关闭</button>
+          </div>
+        </div>
+
+        <div style="overflow-y:auto;flex:1;padding-right:4px;">
+          <!-- 1. 6格总览核心指标 -->
+          <div id="prodDashSummaryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:14px;"></div>
+
+          <!-- 2. 实时在产直播间 -->
+          <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:11px;padding:11px 14px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:14px;color:#fff;">🔥 实时正在生产中的视频（谁在跑、跑到哪一步、百分之几）</strong>
+              <span id="prodDashActiveCountHint" style="font-size:12px;color:var(--muted);"></span>
+            </div>
+            <div id="prodDashActiveBox" style="font-size:12.5px;color:var(--muted);">正在检测在产任务…</div>
+          </div>
+
+          <!-- 3. 各工位状态与产量排行榜 -->
+          <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:11px;padding:11px 14px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:14px;color:var(--gold);">🏆 各工位账号在线状态 & 产量统计榜（点击某工位可筛选下方明细）</strong>
+              <span style="font-size:11.5px;color:var(--muted);">统计口径按北京时间 00:00~24:00 切分 · 区分「1080p成片数 / 开跑数 / 写剧本数」</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table style="margin-top:0;font-size:12.5px;">
+                <thead>
+                  <tr>
+                    <th>工位账号 & 备注</th>
+                    <th>绑定电脑 / 硬件码</th>
+                    <th>实时状态</th>
+                    <th>☀️ 今日成片</th>
+                    <th>📅 近7天成片</th>
+                    <th>🏆 历史总成片 (开跑/写本)</th>
+                    <th>📦 已归档回总控</th>
+                    <th>💰 累计Key花费</th>
+                    <th>最近活跃</th>
+                    <th style="text-align:right;">快捷操作</th>
+                  </tr>
+                </thead>
+                <tbody id="prodDashWorkersBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4. 每条视频永久生产记录明细表 -->
+          <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:11px;padding:11px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <strong style="font-size:14px;color:#cfe0ff;">📋 视频生产永久记录明细表（清临时缓存也不丢记录）</strong>
+              <span id="prodDashFilterCountTxt" style="font-size:12px;color:var(--muted);"></span>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+              <select id="prodFilterUser" style="width:185px;padding:7px 9px;font-size:12.5px;" onchange="renderProductionRecordsTable()">
+                <option value="ALL">👥 全部工位账号</option>
+              </select>
+              <select id="prodFilterRange" style="width:150px;padding:7px 9px;font-size:12.5px;" onchange="renderProductionRecordsTable()">
+                <option value="ALL">🗓️ 全部历史时间</option>
+                <option value="TODAY">☀️ 今日 (北京时间)</option>
+                <option value="7D">📅 近 7 天</option>
+                <option value="30D">🗓️ 近 30 天</option>
+              </select>
+              <select id="prodFilterMode" style="width:140px;padding:7px 9px;font-size:12.5px;" onchange="renderProductionRecordsTable()">
+                <option value="ALL">全部模式 (M1~M7)</option>
+                <option value="M1">M1 同品复刻</option>
+                <option value="M2">M2 跨品嫁接</option>
+                <option value="M3">M3 混剪转AI</option>
+                <option value="M4">M4 感人软植</option>
+                <option value="M5">M5 深度原创</option>
+                <option value="M6">M6 账号蒸馏</option>
+                <option value="M7">M7 纯养号剧</option>
+              </select>
+              <input type="text" id="prodFilterKeyword" placeholder="🔍 搜索商品名、剧本标题、任务号、工位…" style="max-width:260px;padding:7px 11px;font-size:12.5px;" oninput="renderProductionRecordsTable()" />
+              <div style="display:flex;gap:5px;flex-wrap:wrap;" id="prodStatusPills">
+                <span class="hist-filter-pill active" data-st="ALL" onclick="setProdDashStatusFilter('ALL')">全部</span>
+                <span class="hist-filter-pill" data-st="completed" onclick="setProdDashStatusFilter('completed')">✅ 已出成片</span>
+                <span class="hist-filter-pill" data-st="running" onclick="setProdDashStatusFilter('running')">🔥 生产中</span>
+                <span class="hist-filter-pill" data-st="script" onclick="setProdDashStatusFilter('script')">⏳ 待审剧本</span>
+                <span class="hist-filter-pill" data-st="failed" onclick="setProdDashStatusFilter('failed')">⚠️ 异常暂停</span>
+              </div>
+            </div>
+
+            <div style="overflow-x:auto;max-height:430px;overflow-y:auto;border:1px solid var(--border);border-radius:9px;">
+              <table style="margin-top:0;font-size:12.5px;">
+                <thead style="position:sticky;top:0;background:var(--panel2);z-index:2;">
+                  <tr>
+                    <th style="padding-left:12px;">建单 / 出片时间</th>
+                    <th>生产工位</th>
+                    <th>模式 · 画幅</th>
+                    <th>商品名称 / 剧本标题</th>
+                    <th>当前状态 & 进度明细</th>
+                    <th>耗时</th>
+                    <th>Key花费</th>
+                    <th style="text-align:right;padding-right:12px;">归档预览</th>
+                  </tr>
+                </thead>
+                <tbody id="prodDashRecordsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📄 生产台账剧本全文快速阅读弹窗 -->
+    <div id="prodScriptPreviewModal" class="modal-mask hidden" style="z-index:128;" onclick="if(event.target===this) closeProdScriptPreviewModal()">
+      <div class="modal-box" style="max-width:860px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <strong id="prodScriptPreviewTitle" style="font-size:16px;color:var(--gold);">📄 定稿剧本预览</strong>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-gold" style="padding:5px 12px;font-size:12px;" onclick="copyProdPreviewScript(this)">📋 一键复制剧本</button>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px;" onclick="closeProdScriptPreviewModal()">✖ 关闭</button>
+          </div>
+        </div>
+        <pre id="prodScriptPreviewBody" style="background:#0a0d13;border:1px solid var(--border);border-radius:10px;padding:14px;max-height:70vh;overflow-y:auto;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.68;color:#e8ecf4;margin:0;"></pre>
       </div>
     </div>
 
@@ -1373,6 +1603,8 @@ function doLogout() {
   localStorage.removeItem("zy_token");
   if (pollTimer) clearInterval(pollTimer);
   if (radarPollTimer) { clearInterval(radarPollTimer); radarPollTimer = null; }
+  if (typeof prodDashBgTimer !== "undefined" && prodDashBgTimer) { clearInterval(prodDashBgTimer); prodDashBgTimer = null; }
+  if (typeof prodDashLiveTimer !== "undefined" && prodDashLiveTimer) { clearInterval(prodDashLiveTimer); prodDashLiveTimer = null; }
   activeRadarImport = null;
   document.getElementById("appView").classList.add("hidden");
   document.getElementById("loginView").classList.remove("hidden");
@@ -1387,8 +1619,10 @@ function renderModeGrid() {
     </div>
   `).join("");
   const isM7 = selectedMode === "M7";
+  const isUnivClone = isM7 && nurtureSubtype === "universal_clone";
   const isM5 = selectedMode === "M5";
   const isM4 = selectedMode === "M4";
+  syncAspectOptionsForMode();
   document.getElementById("ecommerceSection").classList.toggle("hidden", isM7);
   document.getElementById("nurtureSection").classList.toggle("hidden", !isM7);
   const m4Wrap = document.getElementById("m4CinemaWrap");
@@ -1397,19 +1631,24 @@ function renderModeGrid() {
   if (m5Wrap) m5Wrap.classList.add("hidden");
   const m12Wrap = document.getElementById("m12SourceLinkWrap");
   if (m12Wrap) m12Wrap.classList.toggle("hidden", !(selectedMode === "M1" || selectedMode === "M2"));
-  const hideRefVideo = isM5 || (isM7 && nurtureInputMode === "script");
+  const hideRefVideo = isM5 || (isM7 && !isUnivClone && nurtureInputMode === "script");
   document.getElementById("refVideoBoxWrap").classList.toggle("hidden", hideRefVideo);
   const keepWrap = document.getElementById("keepDocxLabelWrap");
-  if (keepWrap) keepWrap.classList.toggle("hidden", isM5);
-  document.getElementById("refVideoLabel").textContent = isM7
-    ? "⑤ 拖入参考视频(.mp4) / 剧本(.docx) / 新闻或图文截图(.jpg/.png)（选填，不传也可只粘链接或选题直接写！）"
-    : isM5
-      ? "拖入 Word (.docx) / .txt 故事大纲文件（选填，也可直接在上方框打字或不填）"
-      : "④ 拖入对标视频 (.mp4) 或同行剧本 (.docx/.txt)";
+  if (keepWrap) keepWrap.classList.toggle("hidden", isM5 || isUnivClone);
+  document.getElementById("refVideoLabel").textContent = isUnivClone
+    ? "④ 或直接拖入要复刻的本地 AI 视频文件 (.mp4 / .mov)（无需登录抖音，高配本机直拆画面与同款纯净BGM！）"
+    : isM7
+      ? "⑤ 拖入参考视频(.mp4) / 剧本(.docx) / 新闻或图文截图(.jpg/.png)（选填，不传也可只粘链接或选题直接写！）"
+      : isM5
+        ? "拖入 Word (.docx) / .txt 故事大纲文件（选填，也可直接在上方框打字或不填）"
+        : "④ 拖入对标视频 (.mp4) 或同行剧本 (.docx/.txt)";
   const dMain = document.getElementById("refDropMainTxt");
   const dSub = document.getElementById("refDropSubTxt");
   if (dMain && dSub) {
-    if (isM7) {
+    if (isUnivClone) {
+      dMain.textContent = "🎬 点击或把【要复刻的 AI 视频 .mp4 / .mov】直接拖到这里";
+      dSub.textContent = "全种类题材通吃：自动直读整条视频画面+校准字幕+剥离原片1:1纯净BGM+碎云重排机位并跟随原片节奏（上方已粘抖音链接则无需拖文件）";
+    } else if (isM7) {
       dMain.textContent = "📹🖼️📄 点击或把【参考视频.mp4 / 新闻图文截图.jpg / 剧本.docx】拖到这里（选填）";
       dSub.textContent = "支持对标视频自动扒词、新闻/图文笔记截图多模态读图改编、Word文本自动脱敏重构";
     } else if (isM5) {
@@ -1436,27 +1675,127 @@ function toggleManualProd() {
     : "收起手动商品填写项 ▴";
 }
 
+let lastDouyinCookieState = null;
+
+async function refreshDouyinCookieStatus(showTip = false) {
+  const bar = document.getElementById("dyCookieStatusBar");
+  const txt = document.getElementById("dyCookieStatusTxt");
+  try {
+    const r = await api("/api/douyin-cookie-status");
+    lastDouyinCookieState = r;
+    if (bar && txt) {
+      if (r.local_has_cookie) {
+        bar.style.background = "rgba(56,201,118,.10)";
+        bar.style.borderColor = "rgba(56,201,118,.42)";
+        txt.style.color = "#8ef0b8";
+        txt.textContent = `✅ 浏览器抖音登录态已就绪（${r.local_browser || "已登录"}），可直接粘贴抖音链接拉取无水印有声原片！`;
+      } else if (r.master_has_cookie) {
+        bar.style.background = "rgba(232,190,112,.10)";
+        bar.style.borderColor = "rgba(232,190,112,.42)";
+        txt.style.color = "#f5dc9e";
+        txt.innerHTML = `⚡ 本机浏览器未登录抖音，<b>已自动启用总控免密代抓通道（可直接粘链接）</b>；建议空闲时在 Chrome/Edge 登录一个抖音号更稳。`;
+      } else {
+        bar.style.background = "rgba(255,95,95,.12)";
+        bar.style.borderColor = "rgba(255,95,95,.48)";
+        txt.style.color = "#ffb3b3";
+        txt.innerHTML = `⚠️ 未检测到浏览器抖音登录 Cookie！粘链接前请先在 Chrome/Edge 登录抖音号，或直接拖入下方 .mp4 视频文件。`;
+      }
+    }
+    if (showTip) {
+      if (r.can_fetch_douyin_link) showToast("✅ 抖音链接抓取通道已就绪！", "green");
+      else openDouyinCookieModal();
+    }
+    return r;
+  } catch (e) {
+    return { can_fetch_douyin_link: true };
+  }
+}
+
+function openDouyinCookieModal(customHtml = "") {
+  const msgEl = document.getElementById("douyinCookieModalMsg");
+  if (msgEl) {
+    msgEl.innerHTML = customHtml || "检测到您粘贴了抖音分享链接，但当前浏览器（Chrome 或 Edge）尚未登录抖音账号，无法直接拉取无水印有声原片。";
+  }
+  document.getElementById("douyinCookieModal")?.classList.remove("hidden");
+}
+
+function closeDouyinCookieModal() {
+  document.getElementById("douyinCookieModal")?.classList.add("hidden");
+}
+
+async function recheckDouyinCookieFromModal() {
+  const st = await refreshDouyinCookieStatus(false);
+  if (st && st.can_fetch_douyin_link) {
+    closeDouyinCookieModal();
+    showToast("✅ 已成功检测到抖音登录 Cookie，现在可以直接提交链接复刻了！", "green", 4200);
+  } else {
+    showToast("暂未检测到抖音登录 Cookie，请确认已在 Chrome 或 Edge 网页版完成扫码登录", "gold", 4500);
+  }
+}
+
+function onCloneLinkInputChanged() {
+  const val = document.getElementById("m7CloneLinkInput")?.value || "";
+  if (/douyin\.com|iesdouyin\.com/i.test(val) && !lastDouyinCookieState) {
+    refreshDouyinCookieStatus(false);
+  }
+}
+
+function syncAspectOptionsForMode() {
+  const isUnivClone = selectedMode === "M7" && nurtureSubtype === "universal_clone";
+  const btnAuto = document.getElementById("aspAuto");
+  const btn916 = document.getElementById("asp916");
+  if (btnAuto) btnAuto.classList.toggle("hidden", !isUnivClone);
+  if (btn916) btn916.classList.toggle("hidden", !isUnivClone);
+  if (!isUnivClone && (selectedAspect === "auto" || selectedAspect === "9:16")) {
+    selectAspect("4:3");
+  }
+}
+
 function selectNurtureSub(sub) {
+  const prevWasClone = nurtureSubtype === "universal_clone";
   nurtureSubtype = sub;
   document.getElementById("subAlien").classList.toggle("active", sub === "alien_scifi");
   document.getElementById("subTouch").classList.toggle("active", sub === "touching_story");
+  const subCloneEl = document.getElementById("subClone");
+  if (subCloneEl) subCloneEl.classList.toggle("active", sub === "universal_clone");
+
   const isTouch = sub === "touching_story";
+  const isClone = sub === "universal_clone";
   const styleWrap = document.getElementById("m7TouchingStyleWrap");
   const dirPanel = document.getElementById("m7DirectorPanel");
+  const cloneWrap = document.getElementById("m7UniversalCloneWrap");
+  const inputModeField = document.getElementById("m7InputModeField");
+  const topicWrap = document.getElementById("nurtureTopicWrap");
+  const scriptWrap = document.getElementById("nurtureScriptWrap");
   const inpLbl = document.getElementById("nurtureInputLbl");
   const inpBox = document.getElementById("nurtureTopic");
-  if (styleWrap) styleWrap.classList.toggle("hidden", !isTouch);
-  if (dirPanel) dirPanel.classList.toggle("hidden", !isTouch);
-  if (inpLbl) {
-    inpLbl.textContent = isTouch
-      ? "🔗 粘贴【抖音视频/图文分享口令或链接 · 新闻网页链接 · 新闻通稿 · 同行文案 · 一句话灵光】"
-      : "🛸 输入外星人脑洞科普主题一句话（或粘参考视频链接/拖入参考片）";
+
+  if (cloneWrap) cloneWrap.classList.toggle("hidden", !isClone);
+  if (inputModeField) inputModeField.classList.toggle("hidden", isClone);
+  if (isClone) {
+    if (styleWrap) styleWrap.classList.add("hidden");
+    if (dirPanel) dirPanel.classList.add("hidden");
+    if (topicWrap) topicWrap.classList.add("hidden");
+    if (scriptWrap) scriptWrap.classList.add("hidden");
+    if (!prevWasClone) selectAspect("auto");
+    refreshDouyinCookieStatus(false);
+  } else {
+    if (styleWrap) styleWrap.classList.toggle("hidden", !isTouch);
+    if (dirPanel) dirPanel.classList.toggle("hidden", !isTouch);
+    if (topicWrap) topicWrap.classList.toggle("hidden", nurtureInputMode !== "topic");
+    if (scriptWrap) scriptWrap.classList.toggle("hidden", nurtureInputMode !== "script");
+    if (inpLbl) {
+      inpLbl.textContent = isTouch
+        ? "🔗 粘贴【抖音视频/图文分享口令或链接 · 新闻网页链接 · 新闻通稿 · 同行文案 · 一句话灵光】"
+        : "🛸 输入外星人脑洞科普主题一句话（或粘参考视频链接/拖入参考片）";
+    }
+    if (inpBox) {
+      inpBox.placeholder = isTouch
+        ? "万物皆可直投：① 直接粘抖音整段分享口令（如：记者小鱼 #楼道女孩 https://v.douyin.com/... 免登录自动扒原片与文案并五刀重构！） ② 粘新闻网页链接或新闻通稿 ③ 一句话灵光或拖入下方参考视频/剧本…"
+        : "例如：高等文明科考员潜入中国凌晨四点早市，被五毛钱热豆浆和烟火人情彻底震撼…";
+    }
   }
-  if (inpBox) {
-    inpBox.placeholder = isTouch
-      ? "万物皆可直投：① 直接粘抖音整段分享口令（如：记者小鱼 #楼道女孩 https://v.douyin.com/... 免登录自动扒原片与文案并五刀重构！） ② 粘新闻网页链接或新闻通稿 ③ 一句话灵光或拖入下方参考视频/剧本…"
-      : "例如：高等文明科考员潜入中国凌晨四点早市，被五毛钱热豆浆和烟火人情彻底震撼…";
-  }
+  renderModeGrid();
 }
 
 function selectVisualStyle(st) {
@@ -1511,6 +1850,8 @@ function updateSubmitBtnLabel() {
     btn.textContent = "🚀 一键全自动挂机：写本+过审+生图+生视频+1080p成片！";
   } else if (selectedMode === "M5") {
     btn.textContent = "🚀 第一步：娱堂6大母本五层深度写本 + 销冠导演5维评分";
+  } else if (selectedMode === "M7" && nurtureSubtype === "universal_clone") {
+    btn.textContent = "🚀 第一步：全片看片解码 + 1:1换皮去AI味写本（对齐原片节奏与时长±20s）";
   } else if (selectedMode === "M7" || selectedMode === "M4") {
     btn.textContent = "🚀 第一步：四引擎深度蒸馏写本 + 毒舌总导演6维评分";
   } else {
@@ -1603,11 +1944,14 @@ function renderDraftProductGallery(galleryList, focusId = "") {
   if (strip) {
     strip.innerHTML = draftProductGallery.map((it, idx) => {
       const thumbSrc = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), qTok);
-      const lbl = idx === 0 ? "图1★主图" : (idx === 1 ? "图2·细节" : `图${idx + 1}`);
+      const hasFace = Boolean(it.face_risk && it.face_risk.has_face);
+      const wasCleaned = Boolean(it.face_risk && it.face_risk.face_cleaned && !it.face_risk.has_face);
+      const baseLbl = idx === 0 ? "图1★主图" : (idx === 1 ? "图2·细节" : `图${idx + 1}`);
+      const lbl = hasFace ? `${baseLbl}·🚨人像` : (wasCleaned ? `${baseLbl}·🛡️已净` : baseLbl);
       return `
-        <div class="cutout-thumb-item ${idx === selectedGalleryIdx ? "active" : ""}" onclick="selectGalleryThumb(${idx})">
+        <div class="cutout-thumb-item ${idx === selectedGalleryIdx ? "active" : ""}" style="${hasFace ? "border-color:var(--red);" : ""}" onclick="selectGalleryThumb(${idx})">
           <img class="checker-bg" src="${thumbSrc}" alt="${lbl}" />
-          <div class="ct-lbl">${lbl}</div>
+          <div class="ct-lbl" style="${hasFace ? "color:#ff9c9c;" : ""}">${lbl}</div>
         </div>
       `;
     }).join("");
@@ -1624,6 +1968,38 @@ function renderDraftProductGallery(galleryList, focusId = "") {
       ${roleHint}
       <button class="btn btn-outline" style="padding:4px 10px;font-size:11.5px;color:var(--muted);" onclick="manageDraftProductImg('delete', '${cur.id}')">🗑️ 移除此图</button>
     `;
+  }
+
+  const faceBox = document.getElementById("draftFaceRiskBox");
+  if (faceBox) {
+    const riskyItems = draftProductGallery.filter(x => x.face_risk && x.face_risk.has_face);
+    const cleanedItems = draftProductGallery.filter(x => x.face_risk && x.face_risk.face_cleaned && !x.face_risk.has_face);
+    if (riskyItems.length > 0) {
+      const totalFaces = riskyItems.reduce((s, x) => s + Number(x.face_risk?.face_count || 1), 0);
+      faceBox.style.background = "rgba(255,92,92,.13)";
+      faceBox.style.borderColor = "rgba(255,92,92,.68)";
+      faceBox.innerHTML = `
+        <div style="color:#ffb3b3;font-weight:700;margin-bottom:6px;">
+          🚨 明星/真人肖像排雷预警：检测到 ${riskyItems.length} 张商品图印有 ${totalFaces} 处真人/明星人脸！
+        </div>
+        <div style="color:#f5d6d6;font-size:11.5px;margin-bottom:8px;">
+          带明星代言人头像的商品图直接喂给视频模型极易触发肖像风控拒单，或上线后被判定明星肖像侵权封号/限流1个月。
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" style="padding:5px 12px;font-size:12px;" onclick="cleanDraftProductFaces('')">🛡️ 一键无痕擦除全部商品图人脸（保留包装外观）</button>
+          ${cur.face_risk?.has_face ? `<button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:11.5px;color:#ffd2d2;border-color:rgba(255,140,140,.5);" onclick="manageDraftProductImg('delete', '${cur.id}')">🗑️ 直接换一张纯净图</button>` : ""}
+        </div>
+      `;
+      faceBox.classList.remove("hidden");
+    } else if (cleanedItems.length > 0) {
+      faceBox.style.background = "rgba(56,201,118,.10)";
+      faceBox.style.borderColor = "rgba(56,201,118,.48)";
+      faceBox.innerHTML = `<div style="color:var(--green);font-weight:700;">🛡️ 明星/真人肖像排雷已净化通过：已无痕消除商品图人像并保留完整包装轮廓，可安全用于生图生视频！</div>`;
+      faceBox.classList.remove("hidden");
+    } else {
+      faceBox.classList.add("hidden");
+      faceBox.innerHTML = "";
+    }
   }
 
   if (pillBox && !cutoutBusyCount) {
@@ -1724,7 +2100,7 @@ function clearDraftForm() {
   draftProductGallery = [];
   selectedGalleryIdx = 0;
   selectedSongs = [];
-  const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
+  const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "m7CloneLinkInput", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -1755,8 +2131,12 @@ function selectMode(id) {
 
 function selectAspect(asp) {
   selectedAspect = asp;
+  const bAuto = document.getElementById("aspAuto");
+  const b916 = document.getElementById("asp916");
+  if (bAuto) bAuto.classList.toggle("active", asp === "auto");
   document.getElementById("asp43").classList.toggle("active", asp === "4:3");
   document.getElementById("asp169").classList.toggle("active", asp === "16:9");
+  if (b916) b916.classList.toggle("active", asp === "9:16");
 }
 
 async function ensureDraftJob() {
@@ -1882,7 +2262,34 @@ async function submitBrief() {
   let m7Outline = "";
 
   if (isM7) {
-    if (nurtureInputMode === "script") {
+    if (nurtureSubtype === "universal_clone") {
+      const cloneRaw = document.getElementById("m7CloneLinkInput")?.value.trim() || "";
+      const hasLocalVid = uploadedRefVideos.some(fn => /\.(mp4|mov|mkv|avi|webm)$/i.test(String(fn)));
+      if (!cloneRaw && !hasLocalVid) {
+        return showToast("请粘贴要复刻的【单条抖音 AI 视频链接/口令】，或直接把本地 .mp4 视频拖进上传框！", "red", 4500);
+      }
+      if (!hasLocalVid && !/https?:\/\//i.test(cloneRaw)) {
+        return showToast("通用视频复刻需要一条真实参考视频：请粘贴带 https:// 的抖音视频分享链接，或拖入本地 .mp4 视频文件！", "red", 4800);
+      }
+      if (!hasLocalVid && /https?:\/\//i.test(cloneRaw)) {
+        if (/\/(?:share\/)?user\/MS4wLjABAAAA/i.test(cloneRaw) && !/\/video\/\d+|modal_id=\d+/i.test(cloneRaw)) {
+          return showToast("检测到这是『抖音博主主页链接』而非单条视频！请点进你想复刻的那一条具体视频复制分享链接。", "gold", 5500);
+        }
+        if (/douyin\.com|iesdouyin\.com/i.test(cloneRaw)) {
+          const ck = await refreshDouyinCookieStatus(false);
+          if (ck && ck.can_fetch_douyin_link === false) {
+            openDouyinCookieModal();
+            return;
+          }
+        }
+        sourceLink = cloneRaw;
+        const cleanTitle = cloneRaw.replace(/https?:\/\/\S+/gi, "").replace(/^[0-9.\s]+复制打开抖音[，,]*|^长按复制此条消息[^h]*/i, "").replace(/复制此链接.*$/i, "").replace(/[:：][A-Za-z0-9@._/-]+\s*$/g, "").trim();
+        prodName = "复刻_" + (cleanTitle.slice(0, 22) || "AI全息短片");
+        m7Outline = cloneRaw;
+      } else {
+        prodName = "复刻_" + String(uploadedRefVideos[0] || "本地AI视频").replace(/\.[^.]+$/, "").slice(0, 22);
+      }
+    } else if (nurtureInputMode === "script") {
       providedScript = document.getElementById("nurtureProvidedScript").value.trim();
       if (!providedScript) return showToast("请粘贴现成的养号剧本正文", "red");
       prodName = (nurtureSubtype === "alien_scifi" ? "外星科普_" : "感人短片_") + providedScript.slice(0, 12).replace(/\s+/g, "");
@@ -1933,6 +2340,13 @@ async function submitBrief() {
     }
   }
 
+  if (!isM7 && draftProductGallery.some(x => x.face_risk && x.face_risk.has_face)) {
+    const doAutoClean = window.confirm("⚠️ 肖像排雷提醒：当前上传的商品图上检测到印有真人/明星人脸尚未擦除（易导致视频模型拒单或平台明星肖像封号1个月）！\n\n点击【确定】立即自动无痕擦除商品图人脸并继续生成（推荐）；\n点击【取消】返回手动更换纯净商品图。");
+    if (!doAutoClean) return;
+    const cleanedOk = await cleanDraftProductFaces("");
+    if (!cleanedOk) return;
+  }
+
   const userLjKey = document.getElementById("userLinjingKey").value.trim();
   if (!userLjKey && (!currentUser || currentUser.role !== "admin")) {
     return showToast("请先在最上方『🔑 你的林境 API Key』框填入你自己的 sk-... 密钥", "red");
@@ -1971,12 +2385,15 @@ async function submitBrief() {
         m7_duration_tier: document.getElementById("m7DurationTierSel")?.value || "standard",
         benchmark_adapt_mode: document.getElementById("m7BenchmarkAdaptSel")?.value || "skin_swap",
         poster_style: document.getElementById("m7PosterStyleSel")?.value || "cinema_default",
+        clone_visual_style: document.getElementById("m7CloneStyleSel")?.value || "auto_follow",
+        clone_bgm_mode: document.getElementById("m7CloneBgmSel")?.value || "source_bgm",
+        clone_pacing_override: document.getElementById("m7ClonePacingSel")?.value || "auto_follow",
         auto_full_run: autoFullRun,
         provided_script: providedScript,
         story_outline: storyOutline,
         extra_notes: mergedNotes,
         selected_songs: selectedSongs,
-        skin_id: document.getElementById("adminSkinSelect")?.value || "mcn_01",
+        skin_id: document.getElementById("adminSkinSelect")?.value || "",
       }
     });
     activeJobId = jid;
@@ -2365,6 +2782,7 @@ async function copyLocalPath(btnEl) {
 }
 
 let lastLoadedScriptJob = "";
+let lastLoadedServerScriptSnap = "";
 async function loadJobDetail(jid) {
   if (activeJobId !== jid) lastAssetSignature = "";
   activeJobId = jid;
@@ -2478,13 +2896,22 @@ async function loadJobDetail(jid) {
         : [{ id: "p1", preview_cutout: `/api/jobs/${j.job_id}/preview/cutout` }];
       const wrap = document.getElementById("detailCutoutThumbsWrap");
       const titleEl = document.getElementById("detailCutoutTitle");
+      const riskyDetail = pGal.filter(x => x.face_risk && x.face_risk.has_face);
       if (titleEl) {
-        titleEl.textContent = `✅ 该任务已完成 ${pGal.length} 张商品 AI 神经网络去底抠图（点击任意缩略图全屏放大）`;
+        if (riskyDetail.length > 0) {
+          titleEl.style.color = "#ff9c9c";
+          titleEl.innerHTML = `🚨 检测到本单商品图含真人/明星人脸！ <button type="button" class="btn btn-gold" style="padding:2px 9px;font-size:11.5px;margin-left:6px;" onclick="cleanActiveJobProductFaces('${j.job_id}')">🛡️ 一键无痕擦除商品图人脸</button>`;
+        } else {
+          titleEl.style.color = "var(--green)";
+          titleEl.textContent = `✅ 该任务已完成 ${pGal.length} 张商品 AI 神经网络去底抠图${pGal.some(x => x.face_risk?.face_cleaned) ? "（🛡️已无痕净化人像）" : ""}（点击缩略图放大）`;
+        }
       }
       if (wrap) {
+        const bust = `token=${encodeURIComponent(token)}&v=${encodeURIComponent(j.updated_at || "")}`;
         wrap.innerHTML = pGal.map((it, idx) => {
-          const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), `token=${encodeURIComponent(token)}`);
-          return `<img src="${u}" class="checker-bg" style="width:52px;height:52px;object-fit:contain;border-radius:7px;border:1.5px solid ${idx === 0 ? "var(--gold)" : "var(--border)"};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品透明抠图 #${idx + 1}')" title="点击放大查看第 ${idx + 1} 张透明抠图" />`;
+          const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), bust);
+          const hasF = Boolean(it.face_risk && it.face_risk.has_face);
+          return `<img src="${u}" class="checker-bg" style="width:52px;height:52px;object-fit:contain;border-radius:7px;border:1.5px solid ${hasF ? "var(--red)" : (idx === 0 ? "var(--gold)" : "var(--border)")};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品透明抠图 #${idx + 1}')" title="点击放大查看第 ${idx + 1} 张透明抠图" />`;
         }).join("");
       }
       cutBar.classList.remove("hidden");
@@ -2504,12 +2931,17 @@ async function loadJobDetail(jid) {
   // 剧本审阅显示
   const showReview = j.status === "awaiting_script_approval" || (j.script_md && j.status === "failed");
   document.getElementById("scriptReviewArea").classList.toggle("hidden", !showReview);
-  if (showReview && (lastLoadedScriptJob !== j.job_id + "_" + j.status)) {
-    document.getElementById("scriptEditor").value = j.script_md || "";
-    updateScriptEstimate(j.script_md || "");
-    lastLoadedScriptJob = j.job_id + "_" + j.status;
+  const editorEl = document.getElementById("scriptEditor");
+  const serverMd = j.script_md || "";
+  const jobKey = j.job_id + "_" + j.status;
+  const serverScriptUpdatedWhileClean = (serverMd !== lastLoadedServerScriptSnap) && (editorEl.value === lastLoadedServerScriptSnap);
+  if (showReview && (lastLoadedScriptJob !== jobKey || serverScriptUpdatedWhileClean)) {
+    editorEl.value = serverMd;
+    updateScriptEstimate(serverMd);
+    lastLoadedScriptJob = jobKey;
+    lastLoadedServerScriptSnap = serverMd;
   } else if (showReview) {
-    updateScriptEstimate(document.getElementById("scriptEditor").value);
+    updateScriptEstimate(editorEl.value);
   }
   const cTag = document.getElementById("complianceTag");
   const cbList = Array.isArray(j.compliance_blockers) ? j.compliance_blockers : [];
@@ -2594,6 +3026,144 @@ async function loadJobDetail(jid) {
       document.getElementById("cov34Img").src = apiUrl(j.deliverables.cover_3x4 || j.deliverables.cover_4x3) + qTok + bust;
       covRow.classList.remove("hidden");
     }
+    renderPublishCopyPacks(j.publish_copy_packs || [], j.job_id);
+  }
+}
+
+async function copyTextWithToast(txt, okMsg) {
+  const s = String(txt || "").trim();
+  if (!s) return showToast("暂无可复制内容", "red");
+  try {
+    await navigator.clipboard.writeText(s);
+    showToast(okMsg || "✅ 已复制到剪贴板！", "green", 2800);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = s;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast(okMsg || "✅ 已复制到剪贴板！", "green", 2800);
+  }
+}
+
+let activePublishCopyPacks = [];
+let lastRenderedCopySig = "";
+function renderPublishCopyPacks(packs, jobId) {
+  const grid = document.getElementById("publishCopyCardsGrid");
+  if (!grid) return;
+  activePublishCopyPacks = Array.isArray(packs) ? packs : [];
+  const sig = jobId + "::" + JSON.stringify(activePublishCopyPacks);
+  if (sig === lastRenderedCopySig && grid.innerHTML.trim()) return;
+  lastRenderedCopySig = sig;
+
+  if (!activePublishCopyPacks.length) {
+    grid.innerHTML = `
+      <div style="background:rgba(255,255,255,.025);border:1px dashed var(--border);border-radius:10px;padding:12px;text-align:center;">
+        <span style="font-size:12.5px;color:var(--muted);">该历史成片尚未生成配套发片文案包：</span>
+        <button type="button" class="btn btn-gold" style="padding:5px 13px;font-size:12px;margin-left:8px;" onclick="regeneratePublishCopyPacks()">✨ 点此一键生成 3 套合规发片标题与置顶首评</button>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = activePublishCopyPacks.map((pk, idx) => {
+    const lbl = escapeHtmlSafe(pk.style_label || `套系 ${idx + 1}`);
+    const t = escapeHtmlSafe(pk.title || "");
+    const h = escapeHtmlSafe(pk.hashtags || "");
+    const c = escapeHtmlSafe(pk.pinned_comment || "");
+    return `
+      <div style="background:rgba(255,255,255,.03);border:1px solid rgba(232,190,112,.32);border-radius:10px;padding:11px 13px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
+          <b style="font-size:13px;color:var(--gold);">${lbl}</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" style="padding:4px 10px;font-size:11.5px;" onclick="copyPublishPackField(${idx}, 'title_tags')">📋 复制标题+话题</button>
+            <button type="button" class="btn btn-outline" style="padding:4px 9px;font-size:11.5px;" onclick="copyPublishPackField(${idx}, 'title_only')">仅复制标题</button>
+            <button type="button" class="btn btn-gold" style="padding:4px 10px;font-size:11.5px;" onclick="copyPublishPackField(${idx}, 'comment')">📌 复制置顶首评</button>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:#fff;line-height:1.55;margin-bottom:6px;background:rgba(0,0,0,.22);padding:7px 10px;border-radius:7px;">
+          <span style="color:var(--muted);font-size:11.5px;">【发片文案】</span>${t} <span style="color:#9ec2ff;">${h}</span>
+        </div>
+        <div style="font-size:12px;color:#f3e6ca;line-height:1.55;background:rgba(232,190,112,.07);padding:7px 10px;border-radius:7px;">
+          <span style="color:var(--gold);font-weight:700;font-size:11.5px;">【作者置顶首评】</span>${c}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function copyPublishPackField(idx, kind) {
+  const pk = activePublishCopyPacks[idx];
+  if (!pk) return;
+  if (kind === "title_tags") {
+    const full = [pk.title, pk.hashtags].filter(Boolean).join(" ").trim();
+    copyTextWithToast(full, `✅ 已复制【套系${idx + 1} 标题+话题】，可直接粘贴至视频号/抖音发表框！`);
+  } else if (kind === "title_only") {
+    copyTextWithToast(pk.title || "", `✅ 已复制【套系${idx + 1} 纯标题】！`);
+  } else {
+    copyTextWithToast(pk.pinned_comment || "", `📌 已复制【套系${idx + 1} 置顶首评】，视频发出后发在评论区并置顶即可！`);
+  }
+}
+
+async function regeneratePublishCopyPacks() {
+  if (!activeJobId) return;
+  const btn = document.getElementById("regenPublishCopyBtn");
+  const oldTxt = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ 正在创作3套合规文案…"; }
+  try {
+    const userLjKey = document.getElementById("userLinjingKey")?.value.trim() || "";
+    const r = await api(`/api/jobs/${activeJobId}/regenerate-publish-copy`, {
+      method: "POST",
+      json: { user_linjing_key: userLjKey },
+    });
+    if (Array.isArray(r.publish_copy_packs) && r.publish_copy_packs.length) {
+      lastRenderedCopySig = "";
+      renderPublishCopyPacks(r.publish_copy_packs, activeJobId);
+      showToast("✨ 已为您换好全新 3 套零违规发片标题与置顶首评！", "green", 3800);
+    }
+  } catch (e) {
+    showToast("生成文案失败：" + e.message, "red");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = oldTxt || "🔄 换一批（再生成3套）"; }
+  }
+}
+
+async function cleanDraftProductFaces(itemId = "") {
+  if (!draftUploadJobId) return false;
+  setCutoutProgressState(1, 55, "🛡️ 正在执行本机无痕人像擦除与包装溶底净化…");
+  try {
+    const r = await api(`/api/jobs/${draftUploadJobId}/clean-product-face`, {
+      method: "POST",
+      json: { item_id: itemId },
+    });
+    if (r.ok && Array.isArray(r.gallery)) {
+      renderDraftProductGallery(r.gallery);
+      showToast("🛡️ 已无痕擦除商品图上的真人/明星人脸，包装已安全净化！", "green", 4200);
+      return true;
+    }
+  } catch (e) {
+    showToast("人像擦除失败：" + e.message, "red");
+  } finally {
+    setCutoutProgressState(-1);
+  }
+  return false;
+}
+
+async function cleanActiveJobProductFaces(jobId) {
+  const jid = jobId || activeJobId;
+  if (!jid) return false;
+  try {
+    showToast("🛡️ 正在无痕擦除该任务商品图上的真人/明星人脸…", "gold", 3000);
+    await api(`/api/jobs/${jid}/clean-product-face`, { method: "POST", json: {} });
+    showToast("🛡️ 已完成无痕人像净化！", "green", 3500);
+    await loadJobDetail(jid);
+    return true;
+  } catch (e) {
+    showToast("人像净化失败：" + e.message, "red");
+    return false;
   }
 }
 
@@ -2649,6 +3219,12 @@ async function startFullProduction() {
       showToast(`🚫 合规红牌硬拦截：剧本中仍含敏感/违规词（${words || "详见右上角红标"}），请先修改剧本清除后再启动生片！`, "red", 5800);
       await loadJobDetail(activeJobId);
       return;
+    }
+    if (saveRes.job && saveRes.job.mode !== "M7" && Array.isArray(saveRes.job.product_gallery) && saveRes.job.product_gallery.some(x => x.face_risk && x.face_risk.has_face)) {
+      const okClean = window.confirm("⚠️ 肖像排雷提醒：本单商品图检测到印有真人/明星人脸尚未净化！\n\n点击【确定】立即无痕擦除商品图人像后再启动生图生视频（推荐）；\n点击【取消】暂停操作。");
+      if (!okClean) return;
+      const cOk = await cleanActiveJobProductFaces(activeJobId);
+      if (!cOk) return;
     }
     const payload = canUserSelectImageEngine(currentUser) ? { image_engine: reviewImageEngine } : {};
     await api(`/api/jobs/${activeJobId}/start-production`, { method: "POST", json: payload });
@@ -2828,10 +3404,69 @@ async function clearRealTailVideo() {
   showToast("已移除片尾真品实拍片段", "green");
 }
 
+let availableUserSkins = [];
+function getSkinStorageKey() {
+  const u = currentUser?.username || "admin";
+  return `hy_skin_sel_${u}`;
+}
+function loadSkinAliasMap() {
+  const u = currentUser?.username || "admin";
+  try { return JSON.parse(localStorage.getItem(`hy_skin_aliases_${u}`) || "{}") || {}; }
+  catch { return {}; }
+}
+function saveSkinAliasMap(m) {
+  const u = currentUser?.username || "admin";
+  localStorage.setItem(`hy_skin_aliases_${u}`, JSON.stringify(m || {}));
+}
+function formatSkinDisplayName(s) {
+  const aliases = loadSkinAliasMap();
+  const note = String(aliases[s.skin_id] || "").trim();
+  return note ? `【${note}】${s.skin_name}` : s.skin_name;
+}
+function rememberSelectedSkinChoice(val) {
+  if (val) localStorage.setItem(getSkinStorageKey(), val);
+}
+function renderUserSkinSelectors() {
+  const sel = document.getElementById("adminSkinSelect");
+  if (!sel || !availableUserSkins.length) return;
+  const saved = localStorage.getItem(getSkinStorageKey()) || localStorage.getItem("hy_mcn_skin") || availableUserSkins[0].skin_id;
+  const validSaved = availableUserSkins.some(s => s.skin_id === saved) ? saved : availableUserSkins[0].skin_id;
+  sel.innerHTML = availableUserSkins.map(s =>
+    `<option value="${s.skin_id}" ${s.skin_id === validSaved ? "selected" : ""}>${escapeHtmlSafe(formatSkinDisplayName(s))}</option>`
+  ).join("");
+
+  const fWrap = document.getElementById("fissionSkinWrap");
+  const fSel = document.getElementById("fissionSkinSelect");
+  if (fWrap && fSel) {
+    fWrap.classList.toggle("hidden", availableUserSkins.length <= 1);
+    fSel.innerHTML = `<option value="">🔄 自动轮换至下一套未撞衫店号模版（推荐）</option>` + availableUserSkins.map(s =>
+      `<option value="${s.skin_id}">${escapeHtmlSafe(formatSkinDisplayName(s))}</option>`
+    ).join("");
+  }
+}
+function editCurrentSkinAlias() {
+  const sel = document.getElementById("adminSkinSelect");
+  if (!sel || !sel.value) return;
+  const curId = sel.value;
+  const skinObj = availableUserSkins.find(s => s.skin_id === curId);
+  const aliases = loadSkinAliasMap();
+  const prev = aliases[curId] || "";
+  const next = window.prompt(`为模版「${skinObj ? skinObj.skin_name : curId}」设置好记的手机/账号备注名（如：1号华为机-老王好物，留空则清除备注）：`, prev);
+  if (next === null) return;
+  const trimmed = String(next).trim().slice(0, 24);
+  if (trimmed) aliases[curId] = trimmed;
+  else delete aliases[curId];
+  saveSkinAliasMap(aliases);
+  localStorage.setItem(getSkinStorageKey(), curId);
+  renderUserSkinSelectors();
+  showToast(trimmed ? `✅ 已将该模版备注为【${trimmed}】，发哪个号选哪个永不混淆！` : "已清除该模版备注", "green");
+}
+
 function openFissionModal(jobId) {
   const targetId = jobId || activeJobId;
   if (!targetId) return showToast("请先选择一个已写出剧本的任务", "red");
   fissionSourceJobId = targetId;
+  renderUserSkinSelectors();
   document.getElementById("fissionModal").classList.remove("hidden");
 }
 
@@ -2843,7 +3478,7 @@ async function submitFissionClone(recipe) {
   if (!fissionSourceJobId) return;
   try {
     const userLjKey = document.getElementById("userLinjingKey")?.value.trim() || "";
-    const skinId = document.getElementById("adminSkinSelect")?.value || "";
+    const skinId = document.getElementById("fissionSkinSelect")?.value || "";
     closeFissionModal();
     showToast("⚡ 正在继承商品抠图并启动娱堂『一鱼三吃』裂变写本…", "gold");
     const r = await api(`/api/jobs/${fissionSourceJobId}/fission-clone`, {
@@ -3180,6 +3815,155 @@ async function importRadarVideoToWorkspace(itemId, targetMode = "M1") {
   }
 }
 
+let releasePollTimer = null;
+let workerOtaPollTimer = null;
+let latestAdminReleaseState = null;
+
+function ensureReleaseModalDom() {
+  if (document.getElementById("releasePublishModal")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "releasePublishModal";
+  wrap.className = "hidden";
+  wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.74);z-index:9998;display:flex;align-items:center;justify-content:center;padding:18px;";
+  wrap.innerHTML = `
+    <div class="card" style="width:min(680px,96vw);max-height:86vh;overflow:auto;border:1px solid rgba(232,190,112,.45);box-shadow:0 20px 60px rgba(0,0,0,.6);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:16px;color:var(--gold);">🚀 开发/生产双轨隔离 · 正式版发布中心</strong>
+        <button class="btn btn-outline" style="padding:4px 10px;font-size:12px;" onclick="closeReleasePublishModal()">关闭</button>
+      </div>
+      <div id="releaseStatusSummaryBox" style="font-size:13px;line-height:1.65;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;">正在读取双轨快照对比状态…</div>
+      <div class="field" style="margin-bottom:12px;">
+        <label style="font-size:12.5px;">📝 本次发版备注（选填，方便记录改了什么）</label>
+        <input type="text" id="releaseNoteInput" placeholder="例如：优化M5母本对白节奏 / 调整字幕样式" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;">
+        <button class="btn btn-outline" onclick="pollAdminReleaseStatus(true)">🔄 重新扫描改动</button>
+        <button class="btn btn-gold" id="confirmPublishReleaseBtn" onclick="triggerAdminPublishNow(this)">🚀 语法预检并平滑发布到线上</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+}
+
+function closeReleasePublishModal() {
+  const m = document.getElementById("releasePublishModal");
+  if (m) m.classList.add("hidden");
+}
+
+async function openReleasePublishModal() {
+  ensureReleaseModalDom();
+  const m = document.getElementById("releasePublishModal");
+  m.classList.remove("hidden");
+  await pollAdminReleaseStatus(true);
+}
+
+async function pollAdminReleaseStatus(renderModal = false) {
+  if (!currentUser || currentUser.role !== "admin") return;
+  try {
+    const st = await api("/api/admin/release/status");
+    latestAdminReleaseState = st;
+    const btn = document.getElementById("adminPublishBtn");
+    if (btn) {
+      btn.classList.remove("hidden");
+      const cnt = Number(st.pending_count || 0);
+      const busyCnt = Number(st.prod_busy?.total || 0);
+      if (cnt > 0) {
+        btn.style.borderColor = "rgba(232,190,112,.85)";
+        btn.style.background = "rgba(232,190,112,.16)";
+        btn.style.color = "var(--gold)";
+        btn.textContent = `🚀 发布正式更新 (${cnt}项待发${busyCnt > 0 ? " · 线上" + busyCnt + "在途" : ""})`;
+      } else {
+        btn.style.borderColor = "rgba(56,201,118,.45)";
+        btn.style.background = "rgba(56,201,118,.08)";
+        btn.style.color = "var(--green)";
+        btn.textContent = `🛡️ 线上已最新 (${st.current_version || "已同步"})`;
+      }
+    }
+    if (renderModal) {
+      const box = document.getElementById("releaseStatusSummaryBox");
+      if (box) {
+        const cnt = Number(st.pending_count || 0);
+        const busy = st.prod_busy || { busy: false, total: 0, active_brain_rpcs: [] };
+        const filesHtml = cnt > 0
+          ? `<div style="margin-top:8px;max-height:170px;overflow:auto;background:rgba(0,0,0,.3);padding:8px 10px;border-radius:8px;font-family:monospace;font-size:12px;color:var(--gold);">${(st.pending_files || []).map(escapeHtmlSafe).join("<br/>")}</div>`
+          : `<div style="margin-top:6px;color:var(--green);">✅ 当前开发工作区所有代码均已与线上稳定快照仓 100% 同步，无未发布修改。</div>`;
+        const busyHtml = busy.busy
+          ? `<div style="margin-top:8px;color:var(--gold);">⏳ <b>线上工位实时保护中</b>：当前有 <b>${busy.total}</b> 项在途任务（${escapeHtmlSafe((busy.active_brain_rpcs || []).join("、") || "媒体流传输")}）。现在点击发布<b>绝不会掐断他们</b>，系统会自动排队等在途请求跑完瞬间无感切版！</div>`
+          : `<div style="margin-top:8px;color:var(--green);">🟢 <b>线上当前空闲（0 在途请求）</b>：点击发布可立即 0 中断秒级生效（异地隧道不断连、工位跑完视频后自行更新）。</div>`;
+        box.innerHTML = `
+          <div>📌 <b>当前线上运行版本</b>：<span style="color:var(--green);font-weight:700;">${escapeHtmlSafe(st.current_version || "未初始化")}</span> ${st.published_at ? `<span style="color:var(--muted);font-size:12px;">(${escapeHtmlSafe(st.published_at.replace("T", " ").slice(0, 19))})</span>` : ""}</div>
+          <div>🛠️ <b>工作区待上线改动</b>：<b>${cnt}</b> 个文件 ${st.requires_server_drain_reload ? '<span style="color:var(--gold);font-size:12px;">(含 server.mjs，将走优雅排空热切)</span>' : '<span style="color:var(--green);font-size:12px;">(免重启 0ms 热生效)</span>'}</div>
+          ${busyHtml}
+          ${filesHtml}
+        `;
+      }
+    }
+  } catch {}
+}
+
+async function triggerAdminPublishNow(btnEl) {
+  if (!currentUser || currentUser.role !== "admin") return;
+  const noteEl = document.getElementById("releaseNoteInput");
+  const note = noteEl ? noteEl.value.trim() : "";
+  const oldTxt = btnEl ? btnEl.textContent : "";
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ 正在语法预检并打包快照…"; }
+  try {
+    const r = await api("/api/admin/release/publish", { method: "POST", json: { note } });
+    showToast(r.message || `🚀 正式版 ${r.version} 发布成功！`, "green", 6000);
+    if (noteEl) noteEl.value = "";
+    await pollAdminReleaseStatus(true);
+  } catch (e) {
+    showToast("❌ 发版拦截：" + e.message, "red", 6500);
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = oldTxt; }
+  }
+}
+
+function renderWorkerOtaBadge(ota) {
+  const btn = document.getElementById("workerOtaBtn");
+  if (!btn) return;
+  if (!ota || (!ota.available && !ota.scheduled_when_idle)) {
+    btn.classList.add("hidden");
+    return;
+  }
+  btn.classList.remove("hidden");
+  if (ota.scheduled_when_idle) {
+    btn.style.borderColor = "rgba(232,190,112,.75)";
+    btn.style.background = "rgba(232,190,112,.14)";
+    btn.style.color = "var(--gold)";
+    btn.textContent = `⏳ 已预约：当前视频跑完自动更新 (${ota.target_version || "新版"})`;
+  } else {
+    btn.style.borderColor = "rgba(56,201,118,.75)";
+    btn.style.background = "rgba(56,201,118,.15)";
+    btn.style.color = "var(--green)";
+    btn.textContent = `✨ 有新版本 ${ota.target_version || ""}（跑完点此更新）`;
+  }
+}
+
+async function pollWorkerOtaSilent(doProbe = false) {
+  try {
+    const r = await api(`/api/local/ota-status${doProbe ? "?probe=1" : ""}`);
+    renderWorkerOtaBadge(r);
+  } catch {}
+}
+
+async function applyWorkerOtaManual(btnEl) {
+  const oldTxt = btnEl ? btnEl.textContent : "";
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ 正在检查并同步正式版…"; }
+  try {
+    const r = await api("/api/local/apply-ota", { method: "POST", json: {} });
+    renderWorkerOtaBadge(r);
+    showToast(r.message || "✨ 更新已处理", r.scheduled ? "gold" : "green", 5500);
+    if (r.applied && (r.updated_count > 0 || r.reloading)) {
+      setTimeout(() => window.location.reload(), r.reloading ? 1800 : 900);
+    }
+  } catch (e) {
+    showToast("更新提示：" + e.message, "red", 4500);
+  } finally {
+    if (btnEl) { btnEl.disabled = false; if (!btnEl.textContent.includes("已预约")) btnEl.textContent = oldTxt; }
+  }
+}
+
 async function bootApp(throwOnError = false) {
   try {
     const me = await api("/api/me");
@@ -3188,6 +3972,45 @@ async function bootApp(throwOnError = false) {
     document.getElementById("appView").classList.remove("hidden");
     document.getElementById("userBadge").textContent = `${me.user.label} (${me.user.username})${me.machine_id ? " · 🔒本机码 " + me.machine_id : ""}`;
     const isAdmin = me.user.role === "admin";
+    const envBadge = document.getElementById("envRoleBadge");
+    if (envBadge) {
+      if (isAdmin && me.studio_role === "dev") {
+        envBadge.classList.remove("hidden");
+        envBadge.style.cssText = "background:rgba(232,190,112,.18);color:var(--gold);border-color:rgba(232,190,112,.65);font-weight:800;";
+        envBadge.textContent = `🧪 开发测试沙盒 (${me.studio_port || 8789} · 零线上干扰)`;
+      } else if (isAdmin) {
+        envBadge.classList.remove("hidden");
+        envBadge.style.cssText = "background:rgba(56,201,118,.13);color:var(--green);border-color:rgba(56,201,118,.4);";
+        envBadge.textContent = `🟢 线上稳定轨 (${me.release_version || "8788"})`;
+      } else if (me.worker_ota?.local_version) {
+        envBadge.classList.remove("hidden");
+        envBadge.style.cssText = "background:rgba(56,201,118,.1);color:var(--green);border-color:rgba(56,201,118,.3);";
+        envBadge.textContent = `🟢 ${me.worker_ota.local_version}`;
+      } else {
+        envBadge.classList.add("hidden");
+      }
+    }
+    if (releasePollTimer) { clearInterval(releasePollTimer); releasePollTimer = null; }
+    if (workerOtaPollTimer) { clearInterval(workerOtaPollTimer); workerOtaPollTimer = null; }
+    const pubBtn = document.getElementById("adminPublishBtn");
+    if (pubBtn) pubBtn.classList.toggle("hidden", !isAdmin);
+    const prodBtn = document.getElementById("prodDashTopBtn");
+    if (prodBtn) prodBtn.classList.toggle("hidden", !isAdmin);
+    if (prodDashBgTimer) { clearInterval(prodDashBgTimer); prodDashBgTimer = null; }
+    if (isAdmin) {
+      pollAdminReleaseStatus(false);
+      releasePollTimer = setInterval(() => pollAdminReleaseStatus(false), 20000);
+      pollProductionDashboardSilent();
+      prodDashBgTimer = setInterval(() => pollProductionDashboardSilent(), 15000);
+    }
+    if (me.local_worker) {
+      renderWorkerOtaBadge(me.worker_ota);
+      setTimeout(() => pollWorkerOtaSilent(true), 4000);
+      workerOtaPollTimer = setInterval(() => pollWorkerOtaSilent(false), 45000);
+    } else {
+      const wBtn = document.getElementById("workerOtaBtn");
+      if (wBtn) wBtn.classList.add("hidden");
+    }
     const allowRadar = Boolean(me.user.can_use_competitor_radar === true);
     document.getElementById("adminBtn").classList.toggle("hidden", !isAdmin);
     document.getElementById("copyRemoteSiteBtn").classList.toggle("hidden", !isAdmin);
@@ -3199,13 +4022,18 @@ async function bootApp(throwOnError = false) {
       radarPollTimer = setInterval(() => pollCompetitorRadarSilent(false), 30000);
     }
     const skinWrap = document.getElementById("adminSkinWrap");
+    availableUserSkins = Array.isArray(me.mcn_skins) ? me.mcn_skins : [];
     if (skinWrap) {
-      skinWrap.classList.toggle("hidden", !isAdmin);
-      if (isAdmin && Array.isArray(me.mcn_skins) && me.mcn_skins.length) {
-        const savedSkin = localStorage.getItem("hy_mcn_skin") || "mcn_01";
-        document.getElementById("adminSkinSelect").innerHTML = me.mcn_skins.map(s =>
-          `<option value="${s.skin_id}" ${s.skin_id === savedSkin ? "selected" : ""}>${s.skin_name}</option>`
-        ).join("");
+      const showSkinPicker = availableUserSkins.length > 1;
+      skinWrap.classList.toggle("hidden", !showSkinPicker);
+      const skinLbl = document.getElementById("adminSkinLabel");
+      if (skinLbl) {
+        skinLbl.textContent = isAdmin
+          ? "🎨 矩阵账号防撞衫模版（20套独立字幕/花字/展台/音效/海报，全避开外部工位样式）"
+          : `📱 选择发片店号高定防撞模版（专属 ${availableUserSkins.length} 套院线级包装 · 一号一模版防平台同质化）`;
+      }
+      if (showSkinPicker) {
+        renderUserSkinSelectors();
       }
     }
     const allowImgEng = canUserSelectImageEngine(me.user);
@@ -3236,6 +4064,490 @@ async function bootApp(throwOnError = false) {
     doLogout();
     if (throwOnError) throw err;
   }
+}
+
+// =========================================================================
+// 📊 管理员专属：全工位实时生产监控 & 永久产量台账可视化引擎（0费用 · 0 Token）
+// =========================================================================
+let prodDashCache = null;
+let prodDashBgTimer = null;
+let prodDashLiveTimer = null;
+let prodDashStatusFilter = "ALL";
+let currentProdPreviewScriptText = "";
+
+function escProdHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDurationSecHuman(sec) {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (!s) return "-";
+  if (s < 60) return `${s}秒`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  if (m < 60) return `${m}分${rem ? rem + "秒" : ""}`;
+  const h = Math.floor(m / 60);
+  return `${h}小时${m % 60}分`;
+}
+
+function formatProdStatusBadge(r) {
+  const st = String(r.status || "");
+  if (r.ever_completed || st === "completed") {
+    return `<span class="status-tag st-ok">✅ 已出1080p成片</span>`;
+  }
+  if (st === "failed") {
+    return `<span class="status-tag" style="background:rgba(255,95,95,.16);color:var(--red);border:1px solid rgba(255,95,95,.4);">⚠️ 暂停 (${r.progress || 0}%)</span>`;
+  }
+  if (st === "awaiting_script_approval" || st === "script_ready") {
+    return `<span class="status-tag" style="background:rgba(232,190,112,.15);color:var(--gold);border:1px solid rgba(232,190,112,.38);">⏳ 待审剧本</span>`;
+  }
+  const labelMap = {
+    drafting_script: "✍️ 写剧本中",
+    compiling_storyboard: "🎬 编分镜中",
+    compiling: "🎬 编分镜中",
+    running_suiyun: "🎬 编分镜中",
+    generating_images: "🖼️ 生2K图中",
+    generating_videos: "📹 生视频中",
+    mastering_video: "🎞️ 1080p精剪中",
+  };
+  const txt = labelMap[st] || "🚀 生产中";
+  return `<span class="status-tag st-run">${txt} (${r.progress || 0}%)</span>`;
+}
+
+function updateProdDashTopBadge(dash) {
+  const badge = document.getElementById("prodDashLiveBadge");
+  if (!badge) return;
+  const activeCnt = Number(dash?.summary?.active_jobs_count || 0);
+  const todayDone = Number(dash?.summary?.today_completed || 0);
+  if (activeCnt > 0) {
+    badge.classList.remove("hidden");
+    badge.style.background = "var(--green)";
+    badge.style.color = "#06140c";
+    badge.textContent = `🔥 ${activeCnt}在产`;
+  } else if (todayDone > 0) {
+    badge.classList.remove("hidden");
+    badge.style.background = "rgba(232,190,112,.25)";
+    badge.style.color = "var(--gold)";
+    badge.textContent = `今日${todayDone}片`;
+  } else {
+    badge.classList.add("hidden");
+  }
+}
+
+async function pollProductionDashboardSilent() {
+  try {
+    if (!currentUser || currentUser.role !== "admin") return;
+    const dash = await api("/api/admin/production-dashboard");
+    if (dash && dash.ok) {
+      prodDashCache = dash;
+      updateProdDashTopBadge(dash);
+    }
+  } catch {}
+}
+
+async function openProductionDashboardModal() {
+  const modal = document.getElementById("prodDashboardModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  await loadProductionDashboard(true);
+  if (prodDashLiveTimer) clearInterval(prodDashLiveTimer);
+  prodDashLiveTimer = setInterval(() => {
+    const m = document.getElementById("prodDashboardModal");
+    if (m && !m.classList.contains("hidden")) {
+      loadProductionDashboard(false).catch(() => {});
+    }
+  }, 4000);
+}
+
+function closeProductionDashboardModal() {
+  const modal = document.getElementById("prodDashboardModal");
+  if (modal) modal.classList.add("hidden");
+  if (prodDashLiveTimer) {
+    clearInterval(prodDashLiveTimer);
+    prodDashLiveTimer = null;
+  }
+}
+
+async function loadProductionDashboard(forceRescan = false) {
+  try {
+    const url = forceRescan ? "/api/admin/production-dashboard?rescan=1" : "/api/admin/production-dashboard";
+    const dash = await api(url);
+    if (!dash || !dash.ok) return;
+    prodDashCache = dash;
+    updateProdDashTopBadge(dash);
+    renderProductionDashboardAll(dash);
+  } catch (e) {
+    const sub = document.getElementById("prodDashSubMeta");
+    if (sub) sub.textContent = "同步失败：" + e.message;
+  }
+}
+
+function renderProductionDashboardAll(dash) {
+  const s = dash.summary || {};
+  const sub = document.getElementById("prodDashSubMeta");
+  if (sub) {
+    sub.innerHTML = `统计日期（北京时间）：<b style="color:#fff;">${escProdHtml(dash.today_bj || "")}</b> ｜ 最后同步：${formatLocalTime(dash.server_time)} ｜ 数据永久保存在总控 <code>config/production_ledger.json</code>`;
+  }
+
+  // 1. 6格总览 KPI
+  const sumGrid = document.getElementById("prodDashSummaryGrid");
+  if (sumGrid) {
+    sumGrid.innerHTML = `
+      <div class="cost-cell" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">🟢 在线 / 总工位账号</div>
+        <div class="c-val" style="color:var(--green);font-size:21px;margin-top:4px;">${s.online_workers_count || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">/ ${s.total_workers_count || 0} 人</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">当前正在生产：<b style="color:#fff;">${s.producing_workers_count || 0}</b> 人</div>
+      </div>
+      <div class="cost-cell" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">🔥 实时在产视频单</div>
+        <div class="c-val" style="color:${(s.active_jobs_count || 0) > 0 ? 'var(--gold)' : '#fff'};font-size:21px;margin-top:4px;">${s.active_jobs_count || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">条在跑</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">写剧本 / 生图 / 生视频 / 精剪</div>
+      </div>
+      <div class="cost-cell" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">☀️ 今日成片产量</div>
+        <div class="c-val" style="color:var(--gold);font-size:21px;margin-top:4px;">${s.today_completed || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">条成片</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">今日开跑 ${s.today_started || 0} 单 · 写本 ${s.today_drafted || 0} 单</div>
+      </div>
+      <div class="cost-cell" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">📅 近 7 天成片产量</div>
+        <div class="c-val" style="color:#9ec2ff;font-size:21px;margin-top:4px;">${s.week_completed || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">条成片</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">7天开跑 ${s.week_started || 0} 单 · 写本 ${s.week_drafted || 0} 单</div>
+      </div>
+      <div class="cost-cell total" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">🏆 历史累计总成片</div>
+        <div class="c-val" style="font-size:21px;margin-top:4px;">${s.total_completed || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">条 1080p</span></div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">累计开跑 ${s.total_started || 0} 单 · 总建单 ${s.total_drafted || 0} 单</div>
+      </div>
+      <div class="cost-cell" style="text-align:left;padding:12px 14px;">
+        <div class="c-lbl">💰 各工位Key累计实耗</div>
+        <div class="c-val" style="color:#f3d28e;font-size:21px;margin-top:4px;">¥${Number(s.total_cost_cny || 0).toFixed(2)}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">各工位独立林境Key账单汇总</div>
+      </div>
+    `;
+  }
+
+  // 2. 实时在产直播间
+  const activeBox = document.getElementById("prodDashActiveBox");
+  const activeHint = document.getElementById("prodDashActiveCountHint");
+  const liveJobs = Array.isArray(dash.active_jobs) ? dash.active_jobs : [];
+  if (activeHint) {
+    activeHint.innerHTML = liveJobs.length > 0
+      ? `<span style="color:var(--green);font-weight:700;">● 当前共 ${liveJobs.length} 条任务正在高速生产中</span>`
+      : `当前空闲`;
+  }
+  if (activeBox) {
+    if (!liveJobs.length) {
+      activeBox.innerHTML = `<div style="padding:8px 10px;background:rgba(255,255,255,.015);border-radius:8px;color:var(--muted);">🟢 当前暂无正在运行中的视频任务（任一自营或外部工位点击“生成剧本”或“开始生成视频”后，2~4 秒内自动在此实时直播进度）。</div>`;
+    } else {
+      activeBox.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;">` + liveJobs.map(j => {
+        const titleShow = [j.product_name, j.script_title ? `《${j.script_title}》` : ""].filter(Boolean).join(" · ") || j.job_id;
+        const assetTxt = (j.planned_images || j.cached_images || j.planned_strips || j.cached_strips)
+          ? `🖼️ ${j.cached_images || 0}${j.planned_images ? "/" + j.planned_images : ""}图 ｜ 📹 ${j.cached_strips || 0}${j.planned_strips ? "/" + j.planned_strips : ""}段片`
+          : "编剧/分镜推演阶段";
+        const lastLog = Array.isArray(j.tail_logs) && j.tail_logs.length ? j.tail_logs[j.tail_logs.length - 1] : "";
+        return `
+          <div style="background:rgba(56,201,118,.06);border:1px solid rgba(56,201,118,.38);border-radius:10px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div>
+                <b style="color:#fff;font-size:13.5px;">👤 ${escProdHtml(j.user_label || j.username)}</b>
+                <code style="color:var(--gold);font-size:11.5px;margin-left:4px;">${escProdHtml(j.username)}${j.device_name ? " @ " + escProdHtml(j.device_name) : ""}</code>
+              </div>
+              <span class="badge" style="font-size:11px;">${escProdHtml(j.mode || "M1")} · ${escProdHtml(j.aspect_ratio || "4:3")}</span>
+            </div>
+            <div style="margin-top:6px;font-weight:700;color:var(--gold);font-size:13px;">🎬 ${escProdHtml(titleShow)}</div>
+            <div style="margin-top:5px;font-size:12px;color:#d6f5e3;">${escProdHtml(j.stage_label || j.status || "运行中")}（<b>${j.progress || 0}%</b>）</div>
+            <div class="progress-bar" style="height:7px;margin:6px 0;"><div class="progress-fill" style="width:${Math.max(5, Math.min(100, Number(j.progress || 8)))}%;"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);flex-wrap:wrap;gap:6px;">
+              <span>${escProdHtml(assetTxt)}</span>
+              <span>⏱️ 已耗时 ${formatDurationSecHuman(j.elapsed_sec)} · 更新于 ${formatLocalTime(j.updated_at)}</span>
+            </div>
+            ${lastLog ? `<div style="margin-top:5px;font-size:11px;color:#9eb0c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📝 ${escProdHtml(lastLog)}</div>` : ""}
+            ${j.error_msg ? `<div style="margin-top:4px;font-size:11.5px;color:var(--red);">⚠️ ${escProdHtml(j.error_msg)}</div>` : ""}
+          </div>
+        `;
+      }).join("") + `</div>`;
+    }
+  }
+
+  // 3. 各工位状态与产量排行榜 + 同步更新筛选下拉框
+  const workers = Array.isArray(dash.workers) ? dash.workers : [];
+  const userSel = document.getElementById("prodFilterUser");
+  if (userSel) {
+    const prevVal = userSel.value || "ALL";
+    userSel.innerHTML = `<option value="ALL">👥 全部工位账号 (${workers.length})</option>` + workers.map(w =>
+      `<option value="${escProdHtml(w.username)}">${escProdHtml(w.label)} (${escProdHtml(w.username)}) - ${w.total_completed}片</option>`
+    ).join("");
+    if ([...userSel.options].some(o => o.value === prevVal)) userSel.value = prevVal;
+  }
+
+  const wBody = document.getElementById("prodDashWorkersBody");
+  if (wBody) {
+    wBody.innerHTML = workers.map(w => {
+      let stateHtml = `<span style="color:var(--muted);">⚪ 离线</span>`;
+      if (!w.enabled) {
+        stateHtml = `<span style="color:var(--red);">🚫 已停用</span>`;
+      } else if (w.online_state === "producing") {
+        stateHtml = `<span style="color:var(--green);font-weight:800;"><i class="blink-dot"></i>🔥 正在生产 (${w.active_jobs.length}单)</span>`;
+      } else if (w.online_state === "online") {
+        stateHtml = `<span style="color:#6be39b;font-weight:600;">🟢 在线待命</span>`;
+      }
+      const devInfo = w.device_name || w.machine_id
+        ? `<span style="color:#cfe0ff;">${escProdHtml(w.device_name || "PC")}</span>${w.machine_id ? ` <code style="font-size:11px;color:var(--gold);">${escProdHtml(w.machine_id)}</code>` : ""}`
+        : `<span style="color:var(--muted);font-size:11.5px;">${w.role === "admin" ? "总控主机" : "暂未绑机"}</span>`;
+      return `
+        <tr style="cursor:pointer;" onclick="filterProdRecordsByUser('${escProdHtml(w.username)}')" title="点击仅查看 ${escProdHtml(w.label)} 的生产明细">
+          <td>
+            <b style="color:#fff;">${escProdHtml(w.label)}</b>
+            <span style="font-size:11.5px;color:var(--muted);margin-left:4px;">(${escProdHtml(w.username)})</span>
+            ${w.role === "admin" ? `<span class="badge" style="font-size:10.5px;padding:1px 5px;margin-left:4px;">自营</span>` : ""}
+          </td>
+          <td>${devInfo}</td>
+          <td>${stateHtml}</td>
+          <td><b style="color:${w.today_completed > 0 ? 'var(--gold)' : 'var(--muted)'};font-size:14px;">${w.today_completed}</b> <span style="font-size:11px;color:var(--muted);">(${w.today_drafted}本)</span></td>
+          <td><b style="color:${w.week_completed > 0 ? '#9ec2ff' : 'var(--muted)'};font-size:13.5px;">${w.week_completed}</b> <span style="font-size:11px;color:var(--muted);">(${w.week_drafted}本)</span></td>
+          <td>
+            <b style="color:${w.total_completed > 0 ? 'var(--green)' : 'var(--muted)'};font-size:14px;">${w.total_completed} 条成片</b>
+            <span style="font-size:11.5px;color:var(--muted);">（开跑 ${w.total_started} / 写本 ${w.total_drafted}）</span>
+          </td>
+          <td>${w.archived_mp4_count > 0 ? `<span style="color:var(--green);font-weight:700;">✅ ${w.archived_mp4_count} 部在库</span>` : `<span style="color:var(--muted);">0</span>`}</td>
+          <td style="color:#f3d28e;font-weight:600;">¥${Number(w.total_cost_cny || 0).toFixed(2)}</td>
+          <td style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${w.last_seen_at ? formatLocalTime(w.last_seen_at) : "从未登录"}</td>
+          <td style="text-align:right;white-space:nowrap;" onclick="event.stopPropagation()">
+            <button class="btn btn-outline" style="padding:3px 8px;font-size:11.5px;" onclick="filterProdRecordsByUser('${escProdHtml(w.username)}')">🔍 看明细</button>
+            ${w.role !== "admin" ? `<button class="btn btn-outline" style="padding:3px 8px;font-size:11.5px;border-color:rgba(232,190,112,.5);color:var(--gold);margin-left:4px;" onclick="pullRemoteWorkerVideo('${escProdHtml(w.username)}', '*')">📥 归档</button>` : ""}
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // 4. 渲染明细表
+  renderProductionRecordsTable();
+}
+
+function filterProdRecordsByUser(username) {
+  const sel = document.getElementById("prodFilterUser");
+  if (!sel) return;
+  sel.value = (sel.value === username) ? "ALL" : username;
+  renderProductionRecordsTable();
+}
+
+function setProdDashStatusFilter(st) {
+  prodDashStatusFilter = st;
+  const wrap = document.getElementById("prodStatusPills");
+  if (wrap) {
+    wrap.querySelectorAll(".hist-filter-pill").forEach(el => {
+      el.classList.toggle("active", el.getAttribute("data-st") === st);
+    });
+  }
+  renderProductionRecordsTable();
+}
+
+function getFilteredProductionRecords() {
+  const recs = Array.isArray(prodDashCache?.records) ? prodDashCache.records : [];
+  const uVal = document.getElementById("prodFilterUser")?.value || "ALL";
+  const rVal = document.getElementById("prodFilterRange")?.value || "ALL";
+  const mVal = document.getElementById("prodFilterMode")?.value || "ALL";
+  const kw = (document.getElementById("prodFilterKeyword")?.value || "").trim().toLowerCase();
+  const todayBj = prodDashCache?.today_bj || "";
+  const nowMs = Date.now();
+
+  return recs.filter(r => {
+    if (uVal !== "ALL" && r.username !== uVal) return false;
+    if (mVal !== "ALL" && String(r.mode || "").toUpperCase() !== mVal) return false;
+
+    if (rVal === "TODAY") {
+      const cTs = Date.parse(r.completed_at || r.created_at || "");
+      const bj = !Number.isNaN(cTs) ? new Date(cTs + 8 * 3600 * 1000).toISOString().slice(0, 10) : "";
+      if (bj !== todayBj) return false;
+    } else if (rVal === "7D") {
+      const ts = Date.parse(r.updated_at || r.created_at || "");
+      if (Number.isNaN(ts) || nowMs - ts > 7 * 86400 * 1000) return false;
+    } else if (rVal === "30D") {
+      const ts = Date.parse(r.updated_at || r.created_at || "");
+      if (Number.isNaN(ts) || nowMs - ts > 30 * 86400 * 1000) return false;
+    }
+
+    const st = String(r.status || "");
+    if (prodDashStatusFilter === "completed" && !(r.ever_completed || st === "completed")) return false;
+    if (prodDashStatusFilter === "running" && !r.is_live_running) return false;
+    if (prodDashStatusFilter === "script" && !(st === "awaiting_script_approval" || st === "script_ready")) return false;
+    if (prodDashStatusFilter === "failed" && st !== "failed") return false;
+
+    if (kw) {
+      const hay = [r.job_id, r.username, r.user_label, r.product_name, r.script_title, r.mode, r.device_name, r.stage_label].join(" ").toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+
+function renderProductionRecordsTable() {
+  const tbody = document.getElementById("prodDashRecordsBody");
+  const cntEl = document.getElementById("prodDashFilterCountTxt");
+  if (!tbody) return;
+  const list = getFilteredProductionRecords();
+  const doneInList = list.filter(x => x.ever_completed || x.status === "completed").length;
+  const costInList = list.reduce((acc, x) => acc + Number(x.cost_cny || 0), 0);
+  if (cntEl) {
+    cntEl.innerHTML = `当前筛选共 <b style="color:#fff;">${list.length}</b> 条记录（其中已出成片 <b style="color:var(--green);">${doneInList}</b> 条 · 合计花费 <b style="color:var(--gold);">¥${costInList.toFixed(2)}</b>）`;
+  }
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">当前筛选条件下暂无生产记录</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(r => {
+    const subTag = r.mode === "M7" && r.nurture_subtype
+      ? (r.nurture_subtype === "universal_clone" ? "·全息复刻" : (r.nurture_subtype === "alien_scifi" ? "·外星奇观" : "·温情正能量"))
+      : "";
+    const prodShow = r.product_name || (r.mode === "M7" ? "纯养号无商品短片" : "未命名商品");
+    const titleHtml = r.script_title ? `<div style="color:var(--gold);font-size:12px;margin-top:2px;">《${escProdHtml(r.script_title)}》</div>` : "";
+    const assetMeta = [];
+    if (r.cached_images || r.planned_images) assetMeta.push(`${r.cached_images || 0}${r.planned_images ? "/" + r.planned_images : ""}图`);
+    if (r.cached_strips || r.planned_strips) assetMeta.push(`${r.cached_strips || 0}${r.planned_strips ? "/" + r.planned_strips : ""}段视频`);
+    if (r.est_duration_s) assetMeta.push(`约${r.est_duration_s}s`);
+    if (r.director_score) assetMeta.push(`导演${r.director_score}分`);
+
+    const costTxt = Number(r.cost_cny || 0) > 0
+      ? `${r.cost_is_exact ? "" : "≈"}¥${Number(r.cost_cny).toFixed(2)}`
+      : "-";
+
+    const actions = [];
+    if (r.has_archived_mp4) {
+      actions.push(`<button class="btn btn-green" style="padding:4px 9px;font-size:11.5px;" onclick="previewProdArchivedVideo('${escProdHtml(r.username)}', '${escProdHtml(r.job_id)}', '${escProdHtml(prodShow)}')">🎬 播成片</button>`);
+    } else if ((r.ever_completed || r.status === "completed") && r.role !== "admin") {
+      actions.push(`<button class="btn btn-outline" style="padding:4px 8px;font-size:11px;border-color:var(--gold);color:var(--gold);" onclick="pullRemoteWorkerVideo('${escProdHtml(r.username)}', '${escProdHtml(r.job_id)}')">📥 拉回成片</button>`);
+    }
+    if (r.has_archived_script) {
+      actions.push(`<button class="btn btn-outline" style="padding:4px 8px;font-size:11.5px;" onclick="previewProdArchivedScript('${escProdHtml(r.username)}', '${escProdHtml(r.job_id)}', '${escProdHtml(r.script_title || prodShow)}')">📄 剧本</button>`);
+    }
+
+    return `
+      <tr>
+        <td style="padding-left:12px;white-space:nowrap;font-size:11.5px;line-height:1.5;">
+          <div style="color:#dce6f7;">建: ${formatLocalTime(r.created_at)}</div>
+          ${r.completed_at ? `<div style="color:var(--green);">成: ${formatLocalTime(r.completed_at)}</div>` : `<div style="color:var(--muted);">更: ${formatLocalTime(r.updated_at)}</div>`}
+        </td>
+        <td style="white-space:nowrap;">
+          <div style="font-weight:700;color:#fff;">${escProdHtml(r.user_label || r.username)}</div>
+          <div style="font-size:11px;color:var(--muted);">${escProdHtml(r.username)}${r.device_name ? " · " + escProdHtml(r.device_name) : ""}</div>
+        </td>
+        <td style="white-space:nowrap;">
+          <span class="badge" style="font-size:11.5px;">${escProdHtml(r.mode || "M1")}${escProdHtml(subTag)}</span>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">画幅 ${escProdHtml(r.aspect_ratio || "4:3")}</div>
+        </td>
+        <td style="max-width:270px;">
+          <div style="font-weight:700;color:#fff;word-break:break-word;">${escProdHtml(prodShow)}</div>
+          ${titleHtml}
+          <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">单号: <code>${escProdHtml(r.job_id)}</code>${r.draft_rounds > 1 ? ` · 改稿${r.draft_rounds}轮` : ""}</div>
+        </td>
+        <td style="max-width:240px;">
+          <div>${formatProdStatusBadge(r)}</div>
+          ${assetMeta.length ? `<div style="font-size:11px;color:#9ec2ff;margin-top:3px;">${escProdHtml(assetMeta.join(" · "))}</div>` : ""}
+          ${r.error_msg ? `<div style="font-size:11px;color:var(--red);margin-top:2px;word-break:break-word;">⚠️ ${escProdHtml(r.error_msg.slice(0, 80))}</div>` : ""}
+        </td>
+        <td style="white-space:nowrap;font-size:12px;color:var(--muted);">${formatDurationSecHuman(r.elapsed_sec)}</td>
+        <td style="white-space:nowrap;font-weight:700;color:#f3d28e;">${escProdHtml(costTxt)}</td>
+        <td style="text-align:right;padding-right:12px;white-space:nowrap;">
+          <div style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            ${actions.length ? actions.join("") : `<span style="font-size:11px;color:var(--muted);">-</span>`}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function previewProdArchivedVideo(username, jobId, label) {
+  const vUrl = apiUrl(`/api/admin/production-dashboard/video?username=${encodeURIComponent(username)}&job_id=${encodeURIComponent(jobId)}&token=${encodeURIComponent(token)}`);
+  openAssetModal("video", vUrl, `🎬 [${username}] ${label} (${jobId}) · 1080p 成片预览`);
+}
+
+async function previewProdArchivedScript(username, jobId, label) {
+  try {
+    const r = await api(`/api/admin/production-dashboard/script?username=${encodeURIComponent(username)}&job_id=${encodeURIComponent(jobId)}`);
+    currentProdPreviewScriptText = r.script_md || "";
+    document.getElementById("prodScriptPreviewTitle").textContent = `📄 [${username}] ${label} (${jobId})`;
+    document.getElementById("prodScriptPreviewBody").textContent = currentProdPreviewScriptText || "（空）";
+    document.getElementById("prodScriptPreviewModal").classList.remove("hidden");
+  } catch (e) {
+    showToast(e.message, "red");
+  }
+}
+
+function closeProdScriptPreviewModal() {
+  document.getElementById("prodScriptPreviewModal")?.classList.add("hidden");
+}
+
+async function copyProdPreviewScript(btnEl) {
+  if (!currentProdPreviewScriptText) return;
+  await copyTextUniversal(currentProdPreviewScriptText);
+  flashBtnState(btnEl, "✅ 已复制全文");
+  showToast("已复制该单完整定稿剧本！", "green");
+}
+
+function exportProductionLedgerCsv() {
+  const list = getFilteredProductionRecords();
+  if (!list.length) {
+    showToast("当前筛选列表为空，无可导出记录", "red");
+    return;
+  }
+  const headers = [
+    "任务单号", "工位账号", "工位备注", "绑定电脑", "模式", "子赛道", "画幅比例",
+    "商品名称/主题", "剧本标题", "当前状态", "是否已出1080p成片", "进度(%)",
+    "已出图数", "计划图数", "已出视频段数", "计划视频段数", "预估时长(秒)", "导演评分",
+    "制片耗时", "Key花费(元)", "建单时间", "成片完成时间", "最后更新时间", "总控已归档成片"
+  ];
+  const csvEsc = v => {
+    const s = String(v ?? "").replace(/\r?\n/g, " ");
+    return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.map(csvEsc).join(",")];
+  for (const r of list) {
+    lines.push([
+      r.job_id,
+      r.username,
+      r.user_label || r.username,
+      r.device_name || "",
+      r.mode || "",
+      r.nurture_subtype || "",
+      r.aspect_ratio || "",
+      r.product_name || "",
+      r.script_title || "",
+      r.status || "",
+      (r.ever_completed || r.status === "completed") ? "是" : "否",
+      r.progress || 0,
+      r.cached_images || 0,
+      r.planned_images || 0,
+      r.cached_strips || 0,
+      r.planned_strips || 0,
+      r.est_duration_s || 0,
+      r.director_score || "",
+      formatDurationSecHuman(r.elapsed_sec),
+      Number(r.cost_cny || 0).toFixed(2),
+      formatLocalTime(r.created_at),
+      r.completed_at ? formatLocalTime(r.completed_at) : "",
+      formatLocalTime(r.updated_at),
+      r.has_archived_mp4 ? "已归档" : "未归档",
+    ].map(csvEsc).join(","));
+  }
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  const dateTag = prodDashCache?.today_bj || new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `鸿阳好物_全工位视频生产台账_${dateTag}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showToast(`📥 已成功导出 ${list.length} 条生产记录（Excel 双击直接打开）！`, "green", 4000);
 }
 
 (async () => {
