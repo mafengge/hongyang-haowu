@@ -160,7 +160,7 @@
     .asset-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 9px; max-height: 245px; overflow-y: auto; padding-right: 4px; margin-top: 8px; }
     .asset-thumb-card { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 5px; cursor: pointer; transition: border .15s, transform .15s; text-align: center; }
     .asset-thumb-card:hover { border-color: var(--gold); transform: translateY(-2px); }
-    .asset-thumb-card img { width: 100%; height: 74px; object-fit: cover; border-radius: 6px; background: #141821; display: block; }
+    .asset-thumb-card img { width: 100%; height: 78px; object-fit: contain; border-radius: 6px; background: #141821; display: block; }
     .asset-thumb-card .a-name { font-size: 11px; color: #d5dce9; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .strip-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -785,7 +785,7 @@
             </div>
 
             <div id="assetImagesWrap" class="hidden">
-              <div style="font-size:12.5px;font-weight:700;color:#fff;">🖼️ 已生成的 2K 超清人物/场景/抠图（共 <span id="assetImagesCount">0</span> 张）：</div>
+              <div style="font-size:12.5px;font-weight:700;color:#fff;">🖼️ 已生成的 2K 超清人物/场景/道具图（共 <span id="assetImagesCount">0</span> 张）：</div>
               <div class="asset-thumbs" id="assetImagesGrid"></div>
             </div>
           </div>
@@ -3106,9 +3106,13 @@ async function loadJobDetail(jid) {
   }
   document.getElementById("costTotalVal").textContent = `¥${Number(cs.total_cny || 0).toFixed(2)}`;
 
-  // 本机目录与单张素材点击检视台
+  // 本机目录与单张素材点击检视台（过滤内部商品抠图底稿与马甲副本，商品抠图仅由上方专属栏展示）
   const qTok = `?token=${encodeURIComponent(token)}`;
-  const gal = j.asset_gallery || { images: [], strips: [] };
+  const rawGal = j.asset_gallery || { images: [], strips: [] };
+  const gal = {
+    images: (rawGal.images || []).filter(im => im && im.name && !im.name.startsWith("真实商品") && !im.name.startsWith("商品图_")),
+    strips: rawGal.strips || [],
+  };
   const hasPath = !!j.local_paths?.job_dir && !IS_REMOTE_GITHUB;
   const hasAnyAsset = hasPath || gal.images.length > 0 || gal.strips.length > 0;
   document.getElementById("assetInspectorBox").classList.toggle("hidden", !hasAnyAsset);
