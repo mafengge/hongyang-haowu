@@ -319,15 +319,13 @@
       </div>
     </header>
 
-    <div id="adminFlashTrialBanner" class="hidden" style="margin:0 0 14px 0; padding:13px 16px; border-radius:13px; border:1px solid rgba(232,190,112,.72); background:linear-gradient(135deg, rgba(232,190,112,.16), rgba(56,201,118,.10)); box-shadow:0 6px 24px rgba(0,0,0,.28);"></div>
-
     <div class="layout">
       <!-- 左侧：新建任务 -->
       <div>
         <div class="card">
           <div class="card-title"><span><span class="step-num">1</span>新建视频任务</span></div>
 
-          <div class="field" id="linjingKeyFieldWrap" style="background:rgba(232,190,112,.07); border:1px solid rgba(232,190,112,.35); border-radius:11px; padding:11px 13px;">
+          <div class="field hidden" id="linjingKeyFieldWrap" style="background:rgba(232,190,112,.07); border:1px solid rgba(232,190,112,.35); border-radius:11px; padding:11px 13px;">
             <label style="color:var(--gold);">🔑 林境 API Key</label>
             <div style="display:flex; gap:8px;">
               <input type="password" id="userLinjingKey" placeholder="粘贴 sk-... 密钥" onkeydown="if(event.key==='Enter') saveAndHideLinjingKey()" />
@@ -436,20 +434,12 @@
               </div>
               <div>
                 <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;">商品图片（支持 1～6 张，自动抠图）</label>
-                <div class="drop-box" style="margin-bottom:10px;" id="prodDropBox" onclick="if(!cutoutBusyCount) document.getElementById('prodImgInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'product_image')">
+                <div class="drop-box" style="margin-bottom:0;" id="prodDropBox" onclick="if(!cutoutBusyCount) document.getElementById('prodImgInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'product_image')">
                   <div class="d-main">🖼️ 点击或拖入商品图（支持多选）</div>
                   <div class="d-sub">第1张为主图，其余为细节展示图</div>
                   <div id="prodImgPills"></div>
                 </div>
                 <input type="file" id="prodImgInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files,'product_image')" />
-              </div>
-              <div>
-                <label style="display:block;font-size:12.5px;color:var(--gold);margin-bottom:6px;font-weight:700;">📹 片尾真品实拍视频（选填，5～15s）</label>
-                <div class="drop-box" style="margin-bottom:0;padding:11px 12px;" id="realTailDropBox" onclick="document.getElementById('realTailInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'real_tail')">
-                  <div class="d-main" style="font-size:12.5px;">🎞️ 点击或拖入真品实拍小视频 (.mp4)</div>
-                  <div id="realTailPills"></div>
-                </div>
-                <input type="file" id="realTailInput" accept="video/*" class="hidden" onchange="handleFiles(this.files,'real_tail')" />
               </div>
             </div>
           </div>
@@ -656,11 +646,7 @@
             <div id="directComplianceAlertBox" class="hidden" style="margin-top:9px;background:rgba(255,92,92,.13);border:1.5px solid rgba(255,92,92,.72);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
           </div>
 
-          <!-- 创作备注 -->
-          <div class="field" id="initCreativeNoteWrap">
-            <label>💡 创作备注（选填）</label>
-            <input type="text" id="initCreativeNote" placeholder="如：角色设定、开场冲突偏好等" />
-          </div>
+          <input type="hidden" id="initCreativeNote" />
 
           <div class="field">
             <label>🎵 背景音乐</label>
@@ -1171,7 +1157,7 @@ const SIMPLE_MODES = [
   {
     id: "DIRECT_ECOM",
     title: "模式1：带货视频 · 现成剧本直出",
-    desc: "粘贴定稿带货剧本（或导入文档）+ 商品链接/图片，一字不改直出成片",
+    desc: "",
     needVideo: false,
     needProd: true,
     isDirectScript: true,
@@ -1179,7 +1165,7 @@ const SIMPLE_MODES = [
   {
     id: "M5",
     title: "模式2：带货视频 · 爆款深度原创（免写剧本）",
-    desc: "只需商品链接或商品图，自动匹配爆款母本生成剧本，确认后合成成片",
+    desc: "",
     needVideo: false,
     needProd: true,
     isDirectScript: false,
@@ -1187,7 +1173,7 @@ const SIMPLE_MODES = [
   {
     id: "DIRECT_NURTURE",
     title: "模式3：养号视频 · 现成剧本直出",
-    desc: "粘贴定稿养号剧本（或导入文档），超写实真人画风一字不改直出成片",
+    desc: "",
     needVideo: false,
     needProd: false,
     isDirectScript: true,
@@ -1242,6 +1228,7 @@ const STYLE_DEMO_SPECS = {
 
 let token = localStorage.getItem("zy_token") || "";
 let currentUser = null;
+let currentUserHasServerKey = false;
 let uiEdition = localStorage.getItem("hy_ui_edition") === "v1_legacy" ? "v1_legacy" : "v2_simple";
 let selectedMode = "DIRECT_ECOM";
 let selectedAspect = "4:3"; // 默认锁定 4:3 黄金画幅，用户可随时点击切换 16:9！
@@ -1642,10 +1629,12 @@ function saveAndHideLinjingKey() {
   const val = (inp?.value || "").trim();
   if (!val) {
     localStorage.removeItem("zy_lj_key");
-    syncLinjingKeyFieldVisibility(false);
+    if (!currentUserHasServerKey) syncLinjingKeyFieldVisibility(false);
     return showToast("请粘贴有效的 sk-... 密钥", "red");
   }
   localStorage.setItem("zy_lj_key", val);
+  currentUserHasServerKey = true;
+  api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: val } }).catch(() => {});
   syncLinjingKeyFieldVisibility(true);
   showToast("✅ API Key 已保存并自动隐藏", "green");
 }
@@ -1717,8 +1706,8 @@ function renderModeGrid() {
   const box = document.getElementById("modeGrid");
   box.innerHTML = activeModes.map(m => `
     <div class="mode-item ${m.id === selectedMode ? 'active' : ''}" onclick="selectMode('${m.id}')">
-      <div class="m-head">${m.title}</div>
-      <div class="m-desc">${m.desc}</div>
+      <div class="m-head" style="${m.desc ? '' : 'margin-bottom:0;'}">${m.title}</div>
+      ${m.desc ? `<div class="m-desc">${m.desc}</div>` : ""}
     </div>
   `).join("");
   const isDirectEcom = selectedMode === "DIRECT_ECOM";
@@ -2616,13 +2605,15 @@ async function submitBrief() {
   }
 
   const userLjKey = document.getElementById("userLinjingKey").value.trim();
-  if (!userLjKey && (!currentUser || currentUser.role !== "admin")) {
+  if (!userLjKey && !currentUserHasServerKey && (!currentUser || currentUser.role !== "admin")) {
     syncLinjingKeyFieldVisibility(false);
     document.getElementById("userLinjingKey")?.focus();
     return showToast("请先填入林境 API Key (sk-...)", "red");
   }
   if (userLjKey) {
     localStorage.setItem("zy_lj_key", userLjKey);
+    currentUserHasServerKey = true;
+    api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: userLjKey } }).catch(() => {});
     syncLinjingKeyFieldVisibility(true);
   }
 
@@ -4125,7 +4116,6 @@ async function pollAdminReleaseStatus(renderModal = false) {
         btn.textContent = `🛡️ 线上已最新 (${st.current_version || "已同步"})`;
       }
     }
-    renderAdminFlashOnceTrialBanner(st.flash_once_trial || null);
     if (renderModal) {
       const box = document.getElementById("releaseStatusSummaryBox");
       if (box) {
@@ -4146,89 +4136,6 @@ async function pollAdminReleaseStatus(renderModal = false) {
       }
     }
   } catch {}
-}
-
-function renderAdminFlashOnceTrialBanner(trial) {
-  const el = document.getElementById("adminFlashTrialBanner");
-  if (!el) return;
-  if (!currentUser || currentUser.role !== "admin" || !trial) {
-    el.classList.add("hidden");
-    return;
-  }
-  if (trial.status === "claimed" && trial.claimed_by) {
-    const c = trial.claimed_by;
-    const titleStr = [c.product_name, c.script_title ? `《${c.script_title}》` : ""].filter(Boolean).join(" · ").slice(0, 48) || c.job_id;
-    el.classList.remove("hidden");
-    el.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div style="font-size:13px;line-height:1.6;">
-          <b style="color:var(--gold);">⏳ 【一次性 Lx 2.5 Flash (S线) 实测进行中】</b>
-          账号 <b>${escapeHtmlSafe(c.username || "admin")}</b> 的真实任务 <code>${escapeHtmlSafe(c.job_id)}</code>（${escapeHtmlSafe(titleStr)}）已领取唯一 1 次实测名额，正在用 <code>snu-lx-2-5-flash</code> 生成第 <b>${escapeHtmlSafe(c.strip_id)}</b> 段（${escapeHtmlSafe(c.approx_window || "")}）… 跑完将自动永久关闭开关并弹窗通知您审片。
-        </div>
-      </div>
-    `;
-    return;
-  }
-  if (trial.status !== "completed" || trial.dismissed_by_admin || !trial.completed_record) {
-    el.classList.add("hidden");
-    return;
-  }
-  const r = trial.completed_record;
-  const bellKey = `hy_flash_once_ding_${r.job_id}_${r.strip_id}`;
-  if (!localStorage.getItem(bellKey)) {
-    localStorage.setItem(bellKey, "1");
-    try { playMicrowaveDing("completed"); } catch {}
-  }
-  const titleStr = [r.product_name, r.script_title ? `《${r.script_title}》` : ""].filter(Boolean).join(" · ").slice(0, 56) || "未命名任务";
-  const stripBtnHtml = trial.has_strip_mp4
-    ? `<button class="btn" style="padding:7px 13px;font-size:12.5px;background:var(--gold);color:#111;font-weight:800;" onclick="previewFlashTrialVideo('strip', '${escapeHtmlSafe(r.strip_id)}', '${escapeHtmlSafe(r.job_id)}')">🎬 直接播放该段 Flash 原片 (${escapeHtmlSafe(r.strip_id)}.mp4)</button>`
-    : `<span style="font-size:12px;color:var(--muted);">⏳ 该段原片回传总控中（几秒后自动可播）</span>`;
-  const masterBtnHtml = trial.has_master_mp4
-    ? `<button class="btn btn-outline" style="padding:7px 13px;font-size:12.5px;border-color:rgba(56,201,118,.75);color:var(--green);font-weight:700;" onclick="previewFlashTrialVideo('master', '${escapeHtmlSafe(r.strip_id)}', '${escapeHtmlSafe(r.job_id)}')">📺 播放整条 1080p 成片（对比前后 2.5-1 满血段）</button>`
-    : `<span style="font-size:12px;color:var(--muted);">⏳ 待整片 1080p 精剪/回传完成后可对比整片</span>`;
-
-  el.classList.remove("hidden");
-  el.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
-      <div style="flex:1;min-width:280px;font-size:13px;line-height:1.68;">
-        <div style="font-size:14.5px;font-weight:800;color:var(--gold);margin-bottom:3px;">
-          🔔 Lx 2.5 Flash (S线) 一次性真实订单实测已完成！（全局仅执行此 1 次，开关已自动永久关闭）
-        </div>
-        <div>
-          📌 <b>触发订单</b>：账号 <b>${escapeHtmlSafe(r.username || "admin")}</b>（${escapeHtmlSafe(r.user_label || "")}） · ${escapeHtmlSafe(titleStr)} · 任务号 <code>${escapeHtmlSafe(r.job_id)}</code>
-        </div>
-        <div>
-          🎯 <b>实测分段</b>：<b style="color:var(--green);font-size:14px;">${escapeHtmlSafe(r.strip_id)}</b>（第 ${Number(r.strip_index || 0) || "?"}/${Number(r.total_strips || 0) || "?"} 段 · <b>${escapeHtmlSafe(r.approx_window || "")}</b>）
-          · 耗时 <b>${Number(r.wait_seconds || 0)}s</b> · 实扣 <b>¥${Number(r.cost_cny || 3.3).toFixed(2)}</b>
-          <span style="color:var(--muted);">（同片其余各段均为满血 <code>Lx 2.5-1 (S线)</code> ¥5.00/次，可直接前后对比画质与口型）</span>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
-        ${stripBtnHtml}
-        ${masterBtnHtml}
-        <button class="btn btn-outline" style="padding:7px 11px;font-size:12px;" onclick="dismissFlashOnceTrialBanner()">✅ 已审看，收起提醒</button>
-      </div>
-    </div>
-  `;
-}
-
-function previewFlashTrialVideo(kind, stripId, jobId) {
-  const vUrl = apiUrl(`/api/admin/flash-trial/video?kind=${encodeURIComponent(kind)}&t=${Date.now()}&token=${encodeURIComponent(token)}`);
-  const label = kind === "master"
-    ? `📺 整片 1080p 对比 (${jobId}) — 其中 [${stripId}] 为 Lx 2.5 Flash (S线)，其余各段均为满血 Lx 2.5-1 (S线)`
-    : `🎬 [${stripId}.mp4] Lx 2.5 Flash (S线 · ¥3.30) 单段直出原片预览 (${jobId})`;
-  openAssetModal("video", vUrl, label);
-}
-
-async function dismissFlashOnceTrialBanner() {
-  try {
-    await api("/api/admin/flash-trial/dismiss", { method: "POST", json: {} });
-    const el = document.getElementById("adminFlashTrialBanner");
-    if (el) el.classList.add("hidden");
-    showToast("已收起一次性 Flash 实测提醒（详细报告已留档在 AI带货/Flash_S线一次性实测报告.md）", "green", 4500);
-  } catch (e) {
-    showToast(e.message, "red");
-  }
 }
 
 async function triggerAdminPublishNow(btnEl) {
@@ -4367,9 +4274,16 @@ async function bootApp(throwOnError = false) {
       selectImageEngine(selectedImageEngine);
       selectReviewImageEngine(reviewImageEngine);
     }
-    const savedLjKey = (localStorage.getItem("zy_lj_key") || "").trim();
+    const savedLjKey = (me.saved_linjing_key || localStorage.getItem("zy_lj_key") || "").trim();
+    if (savedLjKey) {
+      localStorage.setItem("zy_lj_key", savedLjKey);
+      if (!me.saved_linjing_key) {
+        api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: savedLjKey } }).catch(() => {});
+      }
+    }
     document.getElementById("userLinjingKey").value = savedLjKey;
-    syncLinjingKeyFieldVisibility(Boolean(savedLjKey));
+    currentUserHasServerKey = Boolean(savedLjKey || me.has_linjing_key || isAdmin);
+    syncLinjingKeyFieldVisibility(currentUserHasServerKey);
     updateSoundBtnUI();
     selectNurtureSub(nurtureSubtype);
     setUiEdition(canUseLegacyUi() ? uiEdition : "v2_simple", false);
