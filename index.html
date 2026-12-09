@@ -854,9 +854,12 @@
             <button class="btn btn-gold" onclick="retryJob()">🔄 断点续跑（已完成素材自动跳过）</button>
           </div>
 
-          <!-- 默认折叠隐藏的运行日志 -->
+          <!-- 默认折叠隐藏的运行日志（人工拖动/悬停阅读时自动锁定不乱跳，移开不看或滚到底部自动恢复跟随最新） -->
           <details id="logDetailsWrap" style="margin-top:14px;">
-            <summary style="cursor:pointer;font-size:12px;color:var(--muted);user-select:none;">📜 查看运行日志</summary>
+            <summary style="cursor:pointer;font-size:12px;color:var(--muted);user-select:none;line-height:22px;">
+              <span>📜 查看运行日志</span>
+              <span id="logFollowBadge" class="hidden" onclick="event.preventDefault(); event.stopPropagation(); resumeLogAutoFollowNow();" style="float:right;font-size:11px;line-height:18px;padding:1px 9px;border-radius:99px;background:rgba(232,190,112,.16);border:1px solid rgba(232,190,112,.55);color:var(--gold);font-weight:700;cursor:pointer;" title="点击立即跳至最新日志并恢复自动滚动">⏸️ 阅读锁定 · 点此跳至最新</span>
+            </summary>
             <div class="log-box" id="logBox" style="margin-top:8px;"></div>
           </details>
         </div>
@@ -2790,11 +2793,22 @@ async function archiveAllCompletedJobs() {
   showToast(`📥 已将 ${toArch.length} 条已完成任务归档至「🗂️ 历史记录」`, "green", 2800);
 }
 
+function setInnerHtmlIfChanged(el, nextHtml) {
+  if (!el) return false;
+  if (el._lastRenderedHtml === nextHtml) return false;
+  el._lastRenderedHtml = nextHtml;
+  el.innerHTML = nextHtml;
+  return true;
+}
+
 async function refreshJobs() {
   const r = await api("/api/jobs?limit=200");
   allHistoryJobs = r.jobs || [];
   const histBadge = document.getElementById("histCount");
-  if (histBadge) histBadge.textContent = allHistoryJobs.length;
+  if (histBadge) {
+    const cntStr = String(allHistoryJobs.length);
+    if (histBadge.textContent !== cntStr) histBadge.textContent = cntStr;
+  }
 
   for (const j of allHistoryJobs) {
     const prev = knownJobStates.get(j.job_id);
@@ -2825,9 +2839,10 @@ async function refreshJobs() {
 
   const topGrid = document.getElementById("topJobsGrid");
   if (!workspaceJobs.length) {
-    if (topGrid) {
-      topGrid.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:4px 0;grid-column:1 / -1;">当前无进行中或待下载任务（已下载视频已自动归档至「🗂️ 历史记录」）</div>`;
-    }
+    setInnerHtmlIfChanged(
+      topGrid,
+      `<div style="font-size:13px;color:var(--muted);padding:4px 0;grid-column:1 / -1;">当前无进行中或待下载任务（已下载视频已自动归档至「🗂️ 历史记录」）</div>`
+    );
     return;
   }
   const renderCard = j => {
@@ -2853,7 +2868,7 @@ async function refreshJobs() {
       </div>
     `;
   };
-  if (topGrid) topGrid.innerHTML = workspaceJobs.map(renderCard).join("");
+  setInnerHtmlIfChanged(topGrid, workspaceJobs.map(renderCard).join(""));
   if (!activeJobId && workspaceJobs.length > 0) {
     loadJobDetail(workspaceJobs[0].job_id);
   }
@@ -2914,12 +2929,12 @@ function renderHistoryTable() {
 
   const tbody = document.getElementById("histTableBody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:34px;">没有匹配的历史制片记录</td></tr>`;
+    setInnerHtmlIfChanged(tbody, `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:34px;">没有匹配的历史制片记录</td></tr>`);
     return;
   }
 
   const qTok = `?token=${encodeURIComponent(token)}`;
-  tbody.innerHTML = filtered.map(j => {
+  const rowsHtml = filtered.map(j => {
     const cls = j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
     const zhTxt = statusToZh(j.status, j.progress);
     const cs = j.cost_summary || {};
@@ -2960,6 +2975,7 @@ function renderHistoryTable() {
       </tr>
     `;
   }).join("");
+  setInnerHtmlIfChanged(tbody, rowsHtml);
 }
 
 async function quickResumeFromHist(jid) {
@@ -2989,6 +3005,224 @@ function updateScriptEstimate() {}
 
 let currentLocalJobDir = "";
 let lastAssetSignature = "";
+let lastCutoutSignature = "";
+let cutoutCleanVersion = 0;
+let coverBustEpoch = 0;
+
+// =========================================================================
+// 📜 智能防乱跳运行日志阅读器：人工拖动/上滚/悬停阅读/选中文字时死锁当前行位置，移开不看或滚到底部自动恢复跟随最新
+// =========================================================================
+let logViewerJobId = "";
+let logAutoFollow = true;
+let logProgrammaticScrollUntil = 0;
+let logPointerDown = false;
+let logMouseInside = false;
+let logLastUserActionTs = 0;
+let logLastRenderedText = "";
+let logLastRenderedLineCount = 0;
+let logUnseenLineCount = 0;
+let logPendingJobSnap = null;
+let logListenersBound = false;
+let lastAutoOpenedFailJobId = "";
+const LOG_IDLE_RESUME_MS = 12000;
+
+function hasSelectionInsideLogBox(logBox) {
+  if (!logBox) return false;
+  try {
+    const sel = window.getSelection && window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+    return logBox.contains(sel.anchorNode) || logBox.contains(sel.focusNode);
+  } catch {
+    return false;
+  }
+}
+
+function isLogBoxNearBottom(logBox) {
+  if (!logBox) return true;
+  if (logBox.clientHeight <= 0) return true;
+  return (logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight) <= 26;
+}
+
+function scrollLogToBottomProgrammatic(logBox) {
+  if (!logBox) return;
+  logProgrammaticScrollUntil = performance.now() + 140;
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function updateLogFollowBadgeUI() {
+  const badge = document.getElementById("logFollowBadge");
+  const detailsEl = document.getElementById("logDetailsWrap");
+  if (!badge) return;
+  const shouldShow = !logAutoFollow && Boolean(detailsEl && detailsEl.open);
+  badge.classList.toggle("hidden", !shouldShow);
+  if (shouldShow) {
+    const nextLabel = logUnseenLineCount > 0
+      ? `⏸️ 阅读锁定 · 新增 ${logUnseenLineCount} 条（点此跳至最新）`
+      : `⏸️ 阅读锁定 · 点此跳至最新`;
+    if (badge.textContent !== nextLabel) badge.textContent = nextLabel;
+  }
+}
+
+function resumeLogAutoFollowNow() {
+  const logBox = document.getElementById("logBox");
+  const detailsEl = document.getElementById("logDetailsWrap");
+  if (detailsEl && !detailsEl.open) detailsEl.open = true;
+  logAutoFollow = true;
+  logUnseenLineCount = 0;
+  scrollLogToBottomProgrammatic(logBox);
+  updateLogFollowBadgeUI();
+}
+
+function bindLogViewerListenersOnce() {
+  if (logListenersBound) return;
+  const logBox = document.getElementById("logBox");
+  const detailsEl = document.getElementById("logDetailsWrap");
+  if (!logBox || !detailsEl) return;
+  logListenersBound = true;
+
+  logBox.addEventListener("scroll", () => {
+    if (performance.now() < logProgrammaticScrollUntil) return;
+    if (isLogBoxNearBottom(logBox)) {
+      logAutoFollow = true;
+      logUnseenLineCount = 0;
+    } else {
+      logAutoFollow = false;
+      logLastUserActionTs = Date.now();
+    }
+    updateLogFollowBadgeUI();
+  }, { passive: true });
+
+  logBox.addEventListener("wheel", e => {
+    logLastUserActionTs = Date.now();
+    if (e.deltaY < 0) {
+      logAutoFollow = false;
+      updateLogFollowBadgeUI();
+    }
+  }, { passive: true });
+
+  const onPointerStart = () => {
+    logPointerDown = true;
+    logLastUserActionTs = Date.now();
+  };
+  const onPointerEnd = () => {
+    if (!logPointerDown) return;
+    logPointerDown = false;
+    logLastUserActionTs = Date.now();
+    if (isLogBoxNearBottom(logBox)) {
+      logAutoFollow = true;
+      logUnseenLineCount = 0;
+    } else {
+      logAutoFollow = false;
+    }
+    updateLogFollowBadgeUI();
+    if (logPendingJobSnap) {
+      const snap = logPendingJobSnap;
+      logPendingJobSnap = null;
+      syncJobLogViewer(snap);
+    }
+  };
+
+  logBox.addEventListener("pointerdown", onPointerStart, { passive: true });
+  logBox.addEventListener("mousedown", onPointerStart, { passive: true });
+  logBox.addEventListener("touchstart", onPointerStart, { passive: true });
+  window.addEventListener("pointerup", onPointerEnd, { passive: true });
+  window.addEventListener("pointercancel", onPointerEnd, { passive: true });
+  window.addEventListener("mouseup", onPointerEnd, { passive: true });
+  window.addEventListener("touchend", onPointerEnd, { passive: true });
+
+  detailsEl.addEventListener("mouseenter", () => {
+    logMouseInside = true;
+    logLastUserActionTs = Date.now();
+  });
+  detailsEl.addEventListener("mouseleave", () => {
+    logMouseInside = false;
+    logLastUserActionTs = Date.now();
+  });
+  detailsEl.addEventListener("toggle", () => {
+    if (!detailsEl.open) {
+      // 用户主动收起日志框 -> 视为不再查看历史，自动恢复跟随最新
+      logAutoFollow = true;
+      logUnseenLineCount = 0;
+    } else if (logAutoFollow) {
+      requestAnimationFrame(() => scrollLogToBottomProgrammatic(logBox));
+    }
+    updateLogFollowBadgeUI();
+  });
+}
+
+function syncJobLogViewer(j) {
+  const detailsEl = document.getElementById("logDetailsWrap");
+  const logBox = document.getElementById("logBox");
+  if (!logBox) return;
+  bindLogViewerListenersOnce();
+
+  // 任务刚进入失败状态时自动展开一次日志，但若用户手动收起绝不反复强弹
+  if (j.status === "failed") {
+    if (detailsEl && lastAutoOpenedFailJobId !== j.job_id) {
+      lastAutoOpenedFailJobId = j.job_id;
+      detailsEl.open = true;
+    }
+  } else if (lastAutoOpenedFailJobId === j.job_id) {
+    lastAutoOpenedFailJobId = "";
+  }
+
+  // 切换查看另一个任务时重置为默认跟随最新
+  if (logViewerJobId !== j.job_id) {
+    logViewerJobId = j.job_id;
+    logAutoFollow = true;
+    logLastRenderedText = "";
+    logLastRenderedLineCount = 0;
+    logUnseenLineCount = 0;
+    logPendingJobSnap = null;
+  }
+
+  // 用户正按住鼠标拖动滚动条或框选文本途中：暂缓写入 DOM，松手瞬间再无缝补齐，彻底杜绝拖滚动条脱手弹回！
+  if (logPointerDown) {
+    logPendingJobSnap = j;
+    return;
+  }
+
+  // 「我不看的时候你再跳」：当用户已收起日志框，或鼠标移出日志区、无文本选中且闲置满 12 秒，自动恢复跳至最新！
+  if (!logAutoFollow) {
+    if (detailsEl && !detailsEl.open) {
+      logAutoFollow = true;
+      logUnseenLineCount = 0;
+    } else if (
+      !logMouseInside &&
+      !hasSelectionInsideLogBox(logBox) &&
+      logLastUserActionTs > 0 &&
+      (Date.now() - logLastUserActionTs >= LOG_IDLE_RESUME_MS)
+    ) {
+      logAutoFollow = true;
+      logUnseenLineCount = 0;
+      scrollLogToBottomProgrammatic(logBox);
+    }
+  }
+
+  const lines = Array.isArray(j.logs) ? j.logs : [];
+  const nextText = lines.join("\n");
+  if (nextText !== logLastRenderedText) {
+    const prevScrollTop = logBox.scrollTop;
+    const addedLines = Math.max(0, lines.length - logLastRenderedLineCount);
+    if (logLastRenderedText && nextText.startsWith(logLastRenderedText)) {
+      logBox.appendChild(document.createTextNode(nextText.slice(logLastRenderedText.length)));
+    } else {
+      logBox.textContent = nextText;
+    }
+    logLastRenderedText = nextText;
+    logLastRenderedLineCount = lines.length;
+
+    if (logAutoFollow) {
+      logUnseenLineCount = 0;
+      scrollLogToBottomProgrammatic(logBox);
+    } else {
+      logProgrammaticScrollUntil = performance.now() + 120;
+      logBox.scrollTop = prevScrollTop;
+      logUnseenLineCount += (addedLines || 1);
+    }
+  }
+  updateLogFollowBadgeUI();
+}
 
 function openAssetModal(kind, srcUrl, title, redoMeta = null) {
   const modal = document.getElementById("assetLightboxModal");
@@ -3038,6 +3272,7 @@ async function triggerSingleAssetRedo() {
     });
     closeAssetModal();
     lastAssetSignature = "";
+    if (/海报/.test(target)) coverBustEpoch += 1;
     showToast(`🔄 已启动 ${target} 单项精准重抽（其余已出素材自动保留 0 重复扣费）！`, "green", 4500);
     await loadJobDetail(jobId);
   } catch (e) {
@@ -3061,7 +3296,10 @@ async function copyLocalPath(btnEl) {
 let lastLoadedScriptJob = "";
 let lastLoadedServerScriptSnap = "";
 async function loadJobDetail(jid) {
-  if (activeJobId !== jid) lastAssetSignature = "";
+  if (activeJobId !== jid) {
+    lastAssetSignature = "";
+    lastCutoutSignature = "";
+  }
   activeJobId = jid;
   const r = await api(`/api/jobs/${jid}`);
   const j = r.job;
@@ -3161,34 +3399,42 @@ async function loadJobDetail(jid) {
     }
   }
 
-  // 商品抠图缩略条（仅保留缩略图与人像排雷提示）
+  // 商品抠图缩略条（签名防抖：仅在抠图状态真实变更时重绘，根除轮询每2.5秒销毁重建 <img> 导致的画面闪跳）
   const cutBar = document.getElementById("detailCutoutBar");
   if (cutBar) {
     if (j.has_product_cutout && j.mode !== "M7" && j.mode !== "DIRECT_NURTURE") {
       const pGal = Array.isArray(j.product_gallery) && j.product_gallery.length
         ? j.product_gallery
         : [{ id: "p1", preview_cutout: `/api/jobs/${j.job_id}/preview/cutout` }];
-      const wrap = document.getElementById("detailCutoutThumbsWrap");
-      const titleEl = document.getElementById("detailCutoutTitle");
-      const riskyDetail = pGal.filter(x => x.face_risk && x.face_risk.has_face);
-      if (titleEl) {
-        if (riskyDetail.length > 0) {
-          titleEl.style.color = "#ff9c9c";
-          titleEl.innerHTML = `🚨 商品图含人脸 <button type="button" class="btn btn-gold" style="padding:2px 9px;font-size:11.5px;margin-left:6px;" onclick="cleanActiveJobProductFaces('${j.job_id}')">🛡️ 一键擦除</button>`;
-        } else {
-          titleEl.innerHTML = "";
+      const curCutoutSig = `${j.job_id}::v${cutoutCleanVersion}::` + pGal.map((it, idx) =>
+        `${it.id || idx}:${it.preview_cutout || it.preview_raw || ""}:${Boolean(it.face_risk && it.face_risk.has_face)}:${Boolean(it.face_risk && it.face_risk.face_cleaned)}`
+      ).join("|");
+      if (curCutoutSig !== lastCutoutSignature) {
+        lastCutoutSignature = curCutoutSig;
+        const wrap = document.getElementById("detailCutoutThumbsWrap");
+        const titleEl = document.getElementById("detailCutoutTitle");
+        const riskyDetail = pGal.filter(x => x.face_risk && x.face_risk.has_face);
+        if (titleEl) {
+          if (riskyDetail.length > 0) {
+            titleEl.style.color = "#ff9c9c";
+            titleEl.innerHTML = `🚨 商品图含人脸 <button type="button" class="btn btn-gold" style="padding:2px 9px;font-size:11.5px;margin-left:6px;" onclick="cleanActiveJobProductFaces('${j.job_id}')">🛡️ 一键擦除</button>`;
+          } else {
+            titleEl.innerHTML = "";
+          }
         }
-      }
-      if (wrap) {
-        const bust = `token=${encodeURIComponent(token)}&v=${encodeURIComponent(j.updated_at || "")}`;
-        wrap.innerHTML = pGal.map((it, idx) => {
-          const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), bust);
-          const hasF = Boolean(it.face_risk && it.face_risk.has_face);
-          return `<img src="${u}" class="checker-bg" style="width:48px;height:48px;object-fit:contain;border-radius:7px;border:1.5px solid ${hasF ? "var(--red)" : (idx === 0 ? "var(--gold)" : "var(--border)")};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品抠图 #${idx + 1}')" />`;
-        }).join("");
+        if (wrap) {
+          wrap.innerHTML = pGal.map((it, idx) => {
+            const hasF = Boolean(it.face_risk && it.face_risk.has_face);
+            const cleanedF = Boolean(it.face_risk && it.face_risk.face_cleaned);
+            const bust = `token=${encodeURIComponent(token)}&cv=${encodeURIComponent(`${it.id || idx}_${hasF ? 1 : 0}_${cleanedF ? 1 : 0}_${cutoutCleanVersion}`)}`;
+            const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), bust);
+            return `<img src="${u}" class="checker-bg" style="width:48px;height:48px;object-fit:contain;border-radius:7px;border:1.5px solid ${hasF ? "var(--red)" : (idx === 0 ? "var(--gold)" : "var(--border)")};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品抠图 #${idx + 1}')" />`;
+          }).join("");
+        }
       }
       cutBar.classList.remove("hidden");
     } else {
+      lastCutoutSignature = "";
       cutBar.classList.add("hidden");
     }
   }
@@ -3197,13 +3443,7 @@ async function loadJobDetail(jid) {
   document.getElementById("detailProg").style.width = (j.progress || 5) + "%";
   document.getElementById("detailErr").textContent = j.error_msg || "";
 
-  const logDetailsEl = document.getElementById("logDetailsWrap");
-  if (logDetailsEl && j.status === "failed") {
-    logDetailsEl.open = true;
-  }
-  const logBox = document.getElementById("logBox");
-  logBox.textContent = (j.logs || []).join("\n");
-  logBox.scrollTop = logBox.scrollHeight;
+  syncJobLogViewer(j);
 
   // 剧本审阅显示
   const showReview = j.status === "awaiting_script_approval" || (j.script_md && j.status === "failed");
@@ -3247,9 +3487,19 @@ async function loadJobDetail(jid) {
     document.getElementById("dlCov34Btn").href = apiUrl(j.deliverables.cover_3x4) + qTok + "&dl=1";
     const covRow = document.getElementById("coverPreviewRow");
     if (covRow && j.deliverables.cover_4x3) {
-      const bust = `&v=${encodeURIComponent(j.updated_at || "")}`;
-      document.getElementById("cov43Img").src = apiUrl(j.deliverables.cover_4x3) + qTok + bust;
-      document.getElementById("cov34Img").src = apiUrl(j.deliverables.cover_3x4 || j.deliverables.cover_4x3) + qTok + bust;
+      const bust = `&v=${encodeURIComponent(`${j.completed_at || j.job_id}_${coverBustEpoch}`)}`;
+      const next43 = apiUrl(j.deliverables.cover_4x3) + qTok + bust;
+      const next34 = apiUrl(j.deliverables.cover_3x4 || j.deliverables.cover_4x3) + qTok + bust;
+      const cov43El = document.getElementById("cov43Img");
+      const cov34El = document.getElementById("cov34Img");
+      if (cov43El && cov43El.dataset.boundSrc !== next43) {
+        cov43El.dataset.boundSrc = next43;
+        cov43El.src = next43;
+      }
+      if (cov34El && cov34El.dataset.boundSrc !== next34) {
+        cov34El.dataset.boundSrc = next34;
+        cov34El.src = next34;
+      }
       covRow.classList.remove("hidden");
     }
     renderPublishCopyPacks(j.publish_copy_packs || [], j.job_id);
@@ -3384,6 +3634,9 @@ async function cleanActiveJobProductFaces(jobId) {
   try {
     showToast("🛡️ 正在无痕擦除该任务商品图上的真人/明星人脸…", "gold", 3000);
     await api(`/api/jobs/${jid}/clean-product-face`, { method: "POST", json: {} });
+    cutoutCleanVersion += 1;
+    lastCutoutSignature = "";
+    lastAssetSignature = "";
     showToast("🛡️ 已完成无痕人像净化！", "green", 3500);
     await loadJobDetail(jid);
     return true;
@@ -4384,7 +4637,7 @@ function renderProductionDashboardAll(dash) {
   // 1. 6格总览 KPI
   const sumGrid = document.getElementById("prodDashSummaryGrid");
   if (sumGrid) {
-    sumGrid.innerHTML = `
+    setInnerHtmlIfChanged(sumGrid, `
       <div class="cost-cell" style="text-align:left;padding:12px 14px;">
         <div class="c-lbl">🟢 在线 / 总工位账号</div>
         <div class="c-val" style="color:var(--green);font-size:21px;margin-top:4px;">${s.online_workers_count || 0} <span style="font-size:13px;color:var(--muted);font-weight:500;">/ ${s.total_workers_count || 0} 人</span></div>
@@ -4415,7 +4668,7 @@ function renderProductionDashboardAll(dash) {
         <div class="c-val" style="color:#f3d28e;font-size:21px;margin-top:4px;">¥${Number(s.total_cost_cny || 0).toFixed(2)}</div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">各工位独立林境Key账单汇总</div>
       </div>
-    `;
+    `);
   }
 
   // 2. 实时在产直播间
@@ -4423,15 +4676,18 @@ function renderProductionDashboardAll(dash) {
   const activeHint = document.getElementById("prodDashActiveCountHint");
   const liveJobs = Array.isArray(dash.active_jobs) ? dash.active_jobs : [];
   if (activeHint) {
-    activeHint.innerHTML = liveJobs.length > 0
-      ? `<span style="color:var(--green);font-weight:700;">● 当前共 ${liveJobs.length} 条任务正在高速生产中</span>`
-      : `当前空闲`;
+    setInnerHtmlIfChanged(
+      activeHint,
+      liveJobs.length > 0
+        ? `<span style="color:var(--green);font-weight:700;">● 当前共 ${liveJobs.length} 条任务正在高速生产中</span>`
+        : `当前空闲`
+    );
   }
   if (activeBox) {
     if (!liveJobs.length) {
-      activeBox.innerHTML = `<div style="padding:8px 10px;background:rgba(255,255,255,.015);border-radius:8px;color:var(--muted);">🟢 当前暂无正在运行中的视频任务（任一自营或外部工位点击“生成剧本”或“开始生成视频”后，2~4 秒内自动在此实时直播进度）。</div>`;
+      setInnerHtmlIfChanged(activeBox, `<div style="padding:8px 10px;background:rgba(255,255,255,.015);border-radius:8px;color:var(--muted);">🟢 当前暂无正在运行中的视频任务（任一自营或外部工位点击“生成剧本”或“开始生成视频”后，2~4 秒内自动在此实时直播进度）。</div>`);
     } else {
-      activeBox.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;">` + liveJobs.map(j => {
+      setInnerHtmlIfChanged(activeBox, `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;">` + liveJobs.map(j => {
         const titleShow = [j.product_name, j.script_title ? `《${j.script_title}》` : ""].filter(Boolean).join(" · ") || j.job_id;
         const assetTxt = (j.planned_images || j.cached_images || j.planned_strips || j.cached_strips)
           ? `🖼️ ${j.cached_images || 0}${j.planned_images ? "/" + j.planned_images : ""}图 ｜ 📹 ${j.cached_strips || 0}${j.planned_strips ? "/" + j.planned_strips : ""}段片`
@@ -4457,24 +4713,26 @@ function renderProductionDashboardAll(dash) {
             ${j.error_msg ? `<div style="margin-top:4px;font-size:11.5px;color:var(--red);">⚠️ ${escProdHtml(j.error_msg)}</div>` : ""}
           </div>
         `;
-      }).join("") + `</div>`;
+      }).join("") + `</div>`);
     }
   }
 
   // 3. 各工位状态与产量排行榜 + 同步更新筛选下拉框
   const workers = Array.isArray(dash.workers) ? dash.workers : [];
   const userSel = document.getElementById("prodFilterUser");
-  if (userSel) {
+  if (userSel && document.activeElement !== userSel) {
     const prevVal = userSel.value || "ALL";
-    userSel.innerHTML = `<option value="ALL">👥 全部工位账号 (${workers.length})</option>` + workers.map(w =>
+    const optsHtml = `<option value="ALL">👥 全部工位账号 (${workers.length})</option>` + workers.map(w =>
       `<option value="${escProdHtml(w.username)}">${escProdHtml(w.label)} (${escProdHtml(w.username)}) - ${w.total_completed}片</option>`
     ).join("");
-    if ([...userSel.options].some(o => o.value === prevVal)) userSel.value = prevVal;
+    if (setInnerHtmlIfChanged(userSel, optsHtml)) {
+      if ([...userSel.options].some(o => o.value === prevVal)) userSel.value = prevVal;
+    }
   }
 
   const wBody = document.getElementById("prodDashWorkersBody");
   if (wBody) {
-    wBody.innerHTML = workers.map(w => {
+    setInnerHtmlIfChanged(wBody, workers.map(w => {
       let stateHtml = `<span style="color:var(--muted);">⚪ 离线</span>`;
       if (!w.enabled) {
         stateHtml = `<span style="color:var(--red);">🚫 已停用</span>`;
@@ -4510,7 +4768,7 @@ function renderProductionDashboardAll(dash) {
           </td>
         </tr>
       `;
-    }).join("");
+    }).join(""));
   }
 
   // 4. 渲染明细表
@@ -4582,14 +4840,14 @@ function renderProductionRecordsTable() {
   const doneInList = list.filter(x => x.ever_completed || x.status === "completed").length;
   const costInList = list.reduce((acc, x) => acc + Number(x.cost_cny || 0), 0);
   if (cntEl) {
-    cntEl.innerHTML = `当前筛选共 <b style="color:#fff;">${list.length}</b> 条记录（其中已出成片 <b style="color:var(--green);">${doneInList}</b> 条 · 合计花费 <b style="color:var(--gold);">¥${costInList.toFixed(2)}</b>）`;
+    setInnerHtmlIfChanged(cntEl, `当前筛选共 <b style="color:#fff;">${list.length}</b> 条记录（其中已出成片 <b style="color:var(--green);">${doneInList}</b> 条 · 合计花费 <b style="color:var(--gold);">¥${costInList.toFixed(2)}</b>）`);
   }
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">当前筛选条件下暂无生产记录</td></tr>`;
+    setInnerHtmlIfChanged(tbody, `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">当前筛选条件下暂无生产记录</td></tr>`);
     return;
   }
 
-  tbody.innerHTML = list.map(r => {
+  setInnerHtmlIfChanged(tbody, list.map(r => {
     const subTag = r.mode === "M7" && r.nurture_subtype
       ? (r.nurture_subtype === "universal_clone" ? "·全息复刻" : (r.nurture_subtype === "alien_scifi" ? "·外星奇观" : "·温情正能量"))
       : "";
@@ -4648,7 +4906,7 @@ function renderProductionRecordsTable() {
         </td>
       </tr>
     `;
-  }).join("");
+  }).join(""));
 }
 
 function previewProdArchivedVideo(username, jobId, label) {
