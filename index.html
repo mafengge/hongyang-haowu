@@ -1223,7 +1223,7 @@ let selectedMode = "M1";
 let selectedAspect = "auto"; // 模式1与模式4默认自动跟随原片真实比例（零变形），也可随时手选 4:3 / 16:9 / 9:16！
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
-let selectedImageEngine = localStorage.getItem("hy_image_engine_v2") === "nano_banana" ? "nano_banana" : "image_2_5";
+let selectedImageEngine = localStorage.getItem("hy_image_engine_v3") === "nano_banana" ? "nano_banana" : "image_2_5";
 let selectedBgmMode = "none";
 let uploadedCustomBgmFile = "";
 
@@ -1258,7 +1258,7 @@ function canUserSelectImageEngine(u) {
 
 function selectImageEngine(eng) {
   selectedImageEngine = eng === "nano_banana" ? "nano_banana" : "image_2_5";
-  localStorage.setItem("hy_image_engine_v2", selectedImageEngine);
+  localStorage.setItem("hy_image_engine_v3", selectedImageEngine);
   const bNano = document.getElementById("engNanoBtn");
   const b25 = document.getElementById("engImg25Btn");
   if (bNano) bNano.classList.toggle("active", selectedImageEngine === "nano_banana");
