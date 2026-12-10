@@ -342,29 +342,29 @@
             <label>② 视频画幅</label>
             <div class="aspect-grid" id="mainAspectGrid">
               <div class="aspect-btn hidden" id="aspAuto" onclick="selectAspect('auto')">
-                🎯 自动跟随原片<small>自动识别原片比例</small>
+                🎯 自动跟随原片
               </div>
               <div class="aspect-btn active" id="asp43" onclick="selectAspect('4:3')">
-                📱 4:3 横屏满幅<small>1440×1080（默认）</small>
+                📱 4:3 横屏满幅
               </div>
               <div class="aspect-btn" id="asp169" onclick="selectAspect('16:9')">
-                🎞️ 16:9 电影宽屏<small>1920×1080</small>
+                🎞️ 16:9 电影宽屏
               </div>
               <div class="aspect-btn hidden" id="asp916" onclick="selectAspect('9:16')">
-                📲 9:16 竖屏<small>1080×1920</small>
+                📲 9:16 竖屏
               </div>
             </div>
           </div>
 
-          <!-- 资产图生图大模型选择（其他窗口维护，保持原样） -->
+          <!-- 资产图生图大模型选择 -->
           <div class="field hidden" id="imgEngineWrap">
-            <label>🖼️ 资产图生图模型（默认 Image 2.5 超写实原生毛孔哑光实拍感，告别油光蜡像脸！）</label>
+            <label>🖼️ 资产图生图模型</label>
             <div class="aspect-grid">
               <div class="aspect-btn active" id="engImg25Btn" onclick="selectImageEngine('image_2_5')">
-                📸 Image 2.5 超写实版<small>默认推荐 · 真实毛孔哑光胶片感</small>
+                📸 Image 2.5 超写实版
               </div>
               <div class="aspect-btn" id="engNanoBtn" onclick="selectImageEngine('nano_banana')">
-                🍌 Nano Banana Pro<small>¥0.30/张 · 适合3D动画/高饱和海报</small>
+                🍌 Nano Banana Pro
               </div>
             </div>
           </div>
@@ -644,16 +644,16 @@
             <label>🎵 背景音乐</label>
             <div class="aspect-grid" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
               <div class="aspect-btn active" id="bgmModeNoneBtn" onclick="selectBgmMode('none')">
-                🎵 默认使用原视频 BGM<small>自动剥离人声复用上传视频配乐</small>
+                🎵 默认使用原视频 BGM
               </div>
               <div class="aspect-btn" id="bgmModeCustomBtn" onclick="selectBgmMode('custom_upload')">
-                📤 上传自定义 BGM<small>支持本地音频或视频文件</small>
+                📤 上传自定义 BGM
               </div>
               <div class="aspect-btn" id="bgmModeAutoBtn" onclick="selectBgmMode('auto')">
-                🎵 选内置曲库配乐<small>试听手选或自动匹配</small>
+                🎵 选内置曲库配乐
               </div>
               <div class="aspect-btn" id="bgmModeForceNoneBtn" onclick="selectBgmMode('force_none')">
-                🔕 强制纯人声<small>不添加任何背景音乐</small>
+                🔕 强制纯人声
               </div>
             </div>
             <div id="bgmCustomUploadBox" class="hidden" style="margin-bottom:8px;">
@@ -1762,29 +1762,32 @@ function renderModeGrid() {
   const dMain = document.getElementById("refDropMainTxt");
   const dSub = document.getElementById("refDropSubTxt");
   if (dMain && dSub) {
+    let subTxt = "";
     if (isM1) {
       dMain.textContent = "🎬 点击或拖入需要复刻的参考视频 (.mp4 / .mov)";
-      dSub.textContent = "仅支持上传视频文件，不支持上传剧本文档";
+      subTxt = "";
     } else if (isUnivClone) {
       dMain.textContent = "🎬 点击或拖入待复刻视频 (.mp4 / .mov)";
-      dSub.textContent = "上方已粘视频链接则无需上传本地文件";
+      subTxt = "上方已粘视频链接则无需上传本地文件";
     } else if (isM7) {
       dMain.textContent = "📹 点击或拖入参考视频 / 截图 / 剧本（选填）";
-      dSub.textContent = "支持 .mp4 / .jpg / .docx / .txt";
+      subTxt = "支持 .mp4 / .jpg / .docx / .txt";
     } else if (isM5) {
       dMain.textContent = "📄 点击或拖入故事大纲 .docx / .txt（选填）";
-      dSub.textContent = "支持 Word 或文本大纲";
+      subTxt = "支持 Word 或文本大纲";
     } else {
       dMain.textContent = "📹 点击或拖入参考视频 (.mp4) / 剧本 (.docx)";
-      dSub.textContent = "支持视频、Word 文档或 TXT 文本";
+      subTxt = "支持视频、Word 文档或 TXT 文本";
     }
+    dSub.textContent = subTxt;
+    dSub.classList.toggle("hidden", !subTxt);
   }
   const bgmDefaultBtn = document.getElementById("bgmModeNoneBtn");
   if (bgmDefaultBtn) {
     const usesRefVideoBgm = isM1 || selectedMode === "M2" || selectedMode === "M3" || isM4 || (isM7 && (isUnivClone || nurtureInputMode !== "script"));
-    bgmDefaultBtn.innerHTML = usesRefVideoBgm
-      ? "🎵 默认使用原视频 BGM<small>自动剥离人声复用上传视频配乐</small>"
-      : "🔇 默认无 BGM<small>纯净人声+剧情拟音母带</small>";
+    bgmDefaultBtn.textContent = usesRefVideoBgm
+      ? "🎵 默认使用原视频 BGM"
+      : "🔇 默认无 BGM";
   }
   const tLive = document.getElementById("thumbStyleLive");
   const t3d = document.getElementById("thumbStyle3d");
