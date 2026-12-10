@@ -472,7 +472,7 @@
 
           <!-- 模式7纯养号专属 -->
           <div id="nurtureSection" class="hidden">
-            <div class="field">
+            <div class="field" id="m7SubTrackField">
               <label>③ 赛道类型</label>
               <div class="aspect-grid" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
                 <div class="aspect-btn active" id="subTouch" onclick="selectNurtureSub('touching_story')">
@@ -1145,8 +1145,8 @@
 const SIMPLE_MODES = [
   {
     id: "M1",
-    title: "模式1：同品爆款复刻扩写",
-    desc: "",
+    title: "模式1：带货视频 · 爆款全息复刻（支持同品 & A品换B品）",
+    desc: "传参考视频/抖音链接 + 我方商品图 → 1:1复刻分镜构图与原片BGM，自动换成我方商品",
     needVideo: true,
     needProd: true,
     isDirectScript: false,
@@ -1166,6 +1166,14 @@ const SIMPLE_MODES = [
     needVideo: false,
     needProd: false,
     isDirectScript: true,
+  },
+  {
+    id: "M7",
+    title: "模式4：养号视频 · 爆款全息复刻（0商品）",
+    desc: "粘贴抖音链接或拖入本地 .mp4 → 全题材1:1复刻构图节奏、等字数防吞字与原片BGM",
+    needVideo: true,
+    needProd: false,
+    isDirectScript: false,
   },
 ];
 
@@ -1220,7 +1228,7 @@ let currentUser = null;
 let currentUserHasServerKey = false;
 let uiEdition = localStorage.getItem("hy_ui_edition") === "v1_legacy" ? "v1_legacy" : "v2_simple";
 let selectedMode = "M1";
-let selectedAspect = "4:3"; // 默认锁定 4:3 黄金画幅，用户可随时点击切换 16:9！
+let selectedAspect = "auto"; // 模式1与模式4默认自动跟随原片真实比例（零变形），也可随时手选 4:3 / 16:9 / 9:16！
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
 let selectedImageEngine = localStorage.getItem("hy_image_engine_v2") === "nano_banana" ? "nano_banana" : "image_2_5";
@@ -1657,7 +1665,7 @@ function setUiEdition(nextEd, interactive = false) {
   if (interactive) {
     showToast(
       uiEdition === "v2_simple"
-        ? "✨ 已切换至极简工作台（3入口）"
+        ? "✨ 已切换至极简工作台（4入口）"
         : "🛠️ 已切换至全能工作台（全模式）",
       "green",
       2800
@@ -1686,14 +1694,27 @@ function renderModeGrid() {
   const isDirectNurture = selectedMode === "DIRECT_NURTURE";
   const isDirectAny = isDirectEcom || isDirectNurture;
   const isM7 = selectedMode === "M7";
+  if (uiEdition === "v2_simple" && isM7 && nurtureSubtype !== "universal_clone") {
+    nurtureSubtype = "universal_clone";
+  }
   const isUnivClone = isM7 && nurtureSubtype === "universal_clone";
   const isM5 = selectedMode === "M5";
   const isM4 = selectedMode === "M4";
   syncAspectOptionsForMode();
   document.getElementById("ecommerceSection").classList.toggle("hidden", isM7 || isDirectNurture);
   const specWrap = document.getElementById("prodSpecFieldWrap");
-  if (specWrap) specWrap.classList.toggle("hidden", isM1);
+  if (specWrap) specWrap.classList.remove("hidden");
   document.getElementById("nurtureSection").classList.toggle("hidden", !isM7);
+  const subTrackEl = document.getElementById("m7SubTrackField");
+  if (subTrackEl) subTrackEl.classList.toggle("hidden", uiEdition === "v2_simple");
+  if (isUnivClone) {
+    document.getElementById("m7UniversalCloneWrap")?.classList.remove("hidden");
+    document.getElementById("m7InputModeField")?.classList.add("hidden");
+    document.getElementById("m7TouchingStyleWrap")?.classList.add("hidden");
+    document.getElementById("m7DirectorPanel")?.classList.add("hidden");
+    document.getElementById("nurtureTopicWrap")?.classList.add("hidden");
+    document.getElementById("nurtureScriptWrap")?.classList.add("hidden");
+  }
   const directSec = document.getElementById("directScriptSection");
   if (directSec) {
     directSec.classList.toggle("hidden", !isDirectAny);
@@ -1711,7 +1732,15 @@ function renderModeGrid() {
   const m5Wrap = document.getElementById("m5OutlineWrap");
   if (m5Wrap) m5Wrap.classList.add("hidden");
   const m12Wrap = document.getElementById("m12SourceLinkWrap");
-  if (m12Wrap) m12Wrap.classList.toggle("hidden", selectedMode !== "M2");
+  if (m12Wrap) {
+    m12Wrap.classList.toggle("hidden", !(selectedMode === "M1" || selectedMode === "M2"));
+    const m12Inp = document.getElementById("m12SourceInput");
+    if (m12Inp) {
+      m12Inp.placeholder = isM1
+        ? "选填：粘贴要复刻的抖音视频分享口令/链接（或在下方直接拖入本地 .mp4；原片讲A商品也会自动替换为我方B商品）"
+        : "粘贴抖音分享口令/链接或剧本正文（也可直接拖入下方文件）";
+    }
+  }
   const hideRefVideo = isDirectAny || isM5 || (isM7 && !isUnivClone && nurtureInputMode === "script");
   document.getElementById("refVideoBoxWrap").classList.toggle("hidden", hideRefVideo);
   const keepWrap = document.getElementById("keepDocxLabelWrap");
@@ -1728,7 +1757,7 @@ function renderModeGrid() {
     );
   }
   document.getElementById("refVideoLabel").textContent = isM1
-    ? "④ 上传需要复刻的参考视频"
+    ? "④ 待复刻的参考视频（粘贴抖音链接或拖入 .mp4；支持同品或A商品换B商品）"
     : isUnivClone
       ? "④ 或拖入本地待复刻视频 (.mp4 / .mov)"
       : isM7
@@ -1848,13 +1877,15 @@ function onCloneLinkInputChanged() {
 }
 
 function syncAspectOptionsForMode() {
-  const isUnivClone = selectedMode === "M7" && nurtureSubtype === "universal_clone";
+  const isShotClone = selectedMode === "M1" || (selectedMode === "M7" && nurtureSubtype === "universal_clone");
   const btnAuto = document.getElementById("aspAuto");
   const btn916 = document.getElementById("asp916");
-  if (btnAuto) btnAuto.classList.toggle("hidden", !isUnivClone);
-  if (btn916) btn916.classList.toggle("hidden", !isUnivClone);
-  if (!isUnivClone && (selectedAspect === "auto" || selectedAspect === "9:16")) {
+  if (btnAuto) btnAuto.classList.toggle("hidden", !isShotClone);
+  if (btn916) btn916.classList.toggle("hidden", !isShotClone);
+  if (!isShotClone && (selectedAspect === "auto" || selectedAspect === "9:16")) {
     selectAspect("4:3");
+  } else {
+    selectAspect(selectedAspect || (isShotClone ? "auto" : "4:3"));
   }
 }
 
@@ -2330,6 +2361,13 @@ function selectMode(id) {
   if (selectedMode !== id) {
     selectedMode = id;
     clearDraftForm();
+    if (id === "M1") {
+      selectAspect("auto");
+    } else if (id === "M7" && uiEdition === "v2_simple") {
+      nurtureSubtype = "universal_clone";
+      selectAspect("auto");
+      refreshDouyinCookieStatus(false);
+    }
   }
   renderModeGrid();
 }
@@ -2553,14 +2591,14 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
   } else {
     prodLink = document.getElementById("prodLink").value.trim();
     prodName = document.getElementById("prodName").value.trim();
-    prodSpec = selectedMode === "M1" ? "" : (document.getElementById("prodSpec")?.value || "").trim();
+    prodSpec = (document.getElementById("prodSpec")?.value || "").trim();
     if (!prodLink && !prodName && !uploadedProdImg) {
       if (activeRadarImport && currentUser?.can_use_competitor_radar) {
         const ban = document.getElementById("radarMissingProductBanner");
         if (ban) ban.scrollIntoView({ behavior: "smooth", block: "center" });
-        return showToast(`🔔 雷达跟拍提醒：对标【${activeRadarImport.account_alias}】原片不含我方商品图与链接！请先在步骤③粘贴我方团长高佣链接或上传商品图（若无同款可点黄色提醒框一键切 M2 借壳卖我方品）`, "gold", 5800);
+        return showToast(`🔔 雷达跟拍提醒：对标【${activeRadarImport.account_alias}】原片不含我方商品图与链接！请先在步骤③粘贴我方团长高佣链接或上传商品图（若无同款也可直接传我方其他高佣商品图一键跨品换货）`, "gold", 5800);
       }
-      return showToast("请粘贴『③ 团长商品链接』，或展开下方直接拖入商品高清图", "red");
+      return showToast("请粘贴『③ 团长商品链接』，或展开下方直接拖入我方商品高清图", "red");
     }
     if (isDirectEcom) {
       providedScript = (document.getElementById("directScriptInput")?.value || "").trim();
@@ -2572,12 +2610,27 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         prodName = firstLine.slice(0, 18) || "带货剧本直出好物";
       }
     } else if (!prodName && !prodLink && uploadedProdImg) {
-      prodName = "识图原创商品_" + selectedMode;
+      prodName = "识图精选好物_" + selectedMode;
     }
     if (selectedMode === "M1") {
+      const m1Raw = document.getElementById("m12SourceInput")?.value.trim() || "";
       const hasRefVid = uploadedRefVideos.some(fn => /\.(mp4|mov|mkv|avi|webm|m4v|flv|ts|3gp|wmv|mpeg|mpg)$/i.test(String(fn)));
-      if (!hasRefVid) {
-        return showToast("模式1仅支持上传需要复刻的参考视频（.mp4 / .mov），请先在④上传参考视频文件！若无参考视频想免剧本原创请选『模式2』", "red", 4800);
+      const hasUrl = /https?:\/\//i.test(m1Raw);
+      if (!hasRefVid && !hasUrl) {
+        return showToast("模式1请在④框粘贴要复刻的抖音视频分享链接/口令，或直接拖入本地参考视频（.mp4 / .mov）！若无参考视频想免剧本原创请选『模式2』", "red", 5000);
+      }
+      if (!hasRefVid && hasUrl) {
+        if (/\/(?:share\/)?user\/MS4wLjABAAAA/i.test(m1Raw) && !/\/video\/\d+|modal_id=\d+/i.test(m1Raw)) {
+          return showToast("检测到这是『抖音博主主页链接』而非单条视频！请点进你想复刻的那一条具体视频复制分享链接。", "gold", 5500);
+        }
+        if (/douyin\.com|iesdouyin\.com/i.test(m1Raw)) {
+          const ck = await refreshDouyinCookieStatus(false);
+          if (ck && ck.can_fetch_douyin_link === false) {
+            openDouyinCookieModal();
+            return;
+          }
+        }
+        sourceLink = m1Raw;
       }
     } else if (selectedMode === "M2") {
       const m12Raw = document.getElementById("m12SourceInput")?.value.trim() || "";
