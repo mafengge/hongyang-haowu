@@ -303,8 +303,8 @@
       </div>
       <div style="display:flex; gap:7px; align-items:center; flex-wrap:wrap;">
         <div id="uiEditionSwitchWrap" class="hidden" style="display:inline-flex;background:rgba(255,255,255,.04);border:1px solid rgba(232,190,112,.55);border-radius:9px;padding:2px;gap:2px;">
-          <button type="button" id="edSimpleBtn" class="btn" style="padding:5px 11px;font-size:12px;border-radius:7px;background:var(--gold);color:#14171f;font-weight:800;" onclick="setUiEdition('v2_simple', true)" title="极简三入口：带货剧本直出 / 爆款深度原创 / 养号剧本直出">✨ 极简台 (3入口)</button>
-          <button type="button" id="edLegacyBtn" class="btn" style="padding:5px 11px;font-size:12px;border-radius:7px;background:transparent;color:var(--muted);font-weight:700;" onclick="setUiEdition('v1_legacy', true)" title="完整版 M1~M7 全量模式">🛠️ 全能台 (M1~M7)</button>
+          <button type="button" id="edSimpleBtn" class="btn" style="padding:5px 11px;font-size:12px;border-radius:7px;background:var(--gold);color:#14171f;font-weight:800;" onclick="setUiEdition('v2_simple', true)" title="极简三入口：同品爆款复刻扩写 / 爆款深度原创 / 养号剧本直出">✨ 极简台 (3入口)</button>
+          <button type="button" id="edLegacyBtn" class="btn" style="padding:5px 11px;font-size:12px;border-radius:7px;background:transparent;color:var(--muted);font-weight:700;" onclick="setUiEdition('v1_legacy', true)" title="完整版全量模式（含带货剧本直出及 M2~M7）">🛠️ 全能台 (全模式)</button>
         </div>
         <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(56,201,118,.75);background:rgba(56,201,118,.15);color:var(--green);font-weight:800;" id="workerOtaBtn" onclick="applyWorkerOtaManual(this)" title="跑完当前视频后可点此一键升级">✨ 有新版本可更新</button>
         <button class="btn btn-outline hidden" style="padding:6px 12px;font-size:12.5px;border-color:rgba(56,201,118,.5);color:var(--green);font-weight:700;" id="adminPublishBtn" onclick="openReleasePublishModal()">🛡️ 线上版本管控</button>
@@ -428,7 +428,7 @@
                 <label>商品名称（选填）</label>
                 <input type="text" id="prodName" placeholder="选填，勿写功效或售后承诺" oninput="refreshRadarProductBanner()" />
               </div>
-              <div class="field">
+              <div class="field" id="prodSpecFieldWrap">
                 <label>规格/外观补充（选填）</label>
                 <input type="text" id="prodSpec" placeholder="如：瓶装/袋装、酸甜口感" />
               </div>
@@ -881,15 +881,15 @@
           <input type="text" id="histSearchInput" placeholder="🔍 搜索商品/主题名称、任务号、工位号..." style="max-width:300px;padding:8px 12px;font-size:13px;" oninput="renderHistoryTable()" />
           <select id="histModeFilter" style="width:170px;padding:8px 10px;font-size:13px;" onchange="renderHistoryTable()">
             <option value="ALL">全部模式</option>
-            <option value="DIRECT_ECOM">带货·剧本直出</option>
+            <option value="M1">M1 同品复刻扩写</option>
             <option value="M5">带货·深度原创 (M5)</option>
             <option value="DIRECT_NURTURE">养号·剧本直出</option>
-            <option value="M1">旧M1 同品复刻扩写</option>
-            <option value="M2">旧M2 跨品框架嫁接</option>
-            <option value="M3">旧M3 混剪转纯AI剧</option>
-            <option value="M4">旧M4 感人故事软植</option>
-            <option value="M6">旧M6 外部账号蒸馏</option>
-            <option value="M7">旧M7 纯养号破圈剧</option>
+            <option value="DIRECT_ECOM">带货·剧本直出</option>
+            <option value="M2">M2 跨品框架嫁接</option>
+            <option value="M3">M3 混剪转纯AI剧</option>
+            <option value="M4">M4 感人故事软植</option>
+            <option value="M6">M6 外部账号蒸馏</option>
+            <option value="M7">M7 纯养号破圈剧</option>
           </select>
           <div style="display:flex;gap:6px;flex-wrap:wrap;" id="histStatusPills">
             <span class="hist-filter-pill active" onclick="setHistStatusFilter('ALL')">全部</span>
@@ -1087,10 +1087,10 @@
               </select>
               <select id="prodFilterMode" style="width:160px;padding:7px 9px;font-size:12.5px;" onchange="renderProductionRecordsTable()">
                 <option value="ALL">全部模式</option>
-                <option value="DIRECT_ECOM">带货·剧本直出</option>
+                <option value="M1">M1 同品复刻</option>
                 <option value="M5">M5 深度原创</option>
                 <option value="DIRECT_NURTURE">养号·剧本直出</option>
-                <option value="M1">M1 同品复刻</option>
+                <option value="DIRECT_ECOM">带货·剧本直出</option>
                 <option value="M2">M2 跨品嫁接</option>
                 <option value="M3">M3 混剪转AI</option>
                 <option value="M4">M4 感人软植</option>
@@ -1150,12 +1150,12 @@
 <script>
 const SIMPLE_MODES = [
   {
-    id: "DIRECT_ECOM",
-    title: "模式1：带货视频 · 现成剧本直出",
+    id: "M1",
+    title: "模式1：同品爆款复刻扩写",
     desc: "",
-    needVideo: false,
+    needVideo: true,
     needProd: true,
-    isDirectScript: true,
+    isDirectScript: false,
   },
   {
     id: "M5",
@@ -1176,7 +1176,7 @@ const SIMPLE_MODES = [
 ];
 
 const LEGACY_MODES = [
-  { id: "M1", title: "模式1：同品爆款复刻扩写", desc: "参考视频/剧本 + 商品图 → 保留冲突主线、换名防重并扩写时长", needVideo: true, needProd: true },
+  { id: "DIRECT_ECOM", title: "模式1：带货视频 · 现成剧本直出", desc: "定稿带货剧本 + 商品图 → 一字不改直出成片", needVideo: false, needProd: true, isDirectScript: true },
   { id: "M2", title: "模式2：跨品故事框架嫁接", desc: "参考视频/剧本 + 新商品 → 保留冲突骨架并替换为当前商品", needVideo: true, needProd: true },
   { id: "M3", title: "模式3：二创混剪 → 纯AI剧情剧", desc: "混剪带货片 + 商品图 → 改编为纯AI原创人物剧情", needVideo: true, needProd: true },
   { id: "M4", title: "模式4：感人故事软植入", desc: "感人故事链接/视频 + 商品图 → 温情故事自然融入商品", needVideo: true, needProd: true },
@@ -1186,10 +1186,10 @@ const LEGACY_MODES = [
 ];
 
 const MODE_BADGE_MAP = {
+  M1: "M1·同品复刻",
   DIRECT_ECOM: "带货·剧本直出",
   DIRECT_NURTURE: "养号·剧本直出",
   M5: "M5·深度原创",
-  M1: "M1",
   M2: "M2",
   M3: "M3",
   M4: "M4",
@@ -1225,7 +1225,7 @@ let token = localStorage.getItem("zy_token") || "";
 let currentUser = null;
 let currentUserHasServerKey = false;
 let uiEdition = localStorage.getItem("hy_ui_edition") === "v1_legacy" ? "v1_legacy" : "v2_simple";
-let selectedMode = "DIRECT_ECOM";
+let selectedMode = "M1";
 let selectedAspect = "4:3"; // 默认锁定 4:3 黄金画幅，用户可随时点击切换 16:9！
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
@@ -1681,7 +1681,7 @@ function setUiEdition(nextEd, interactive = false) {
     showToast(
       uiEdition === "v2_simple"
         ? "✨ 已切换至极简工作台（3入口）"
-        : "🛠️ 已切换至全能工作台（M1~M7）",
+        : "🛠️ 已切换至全能工作台（全模式）",
       "green",
       2800
     );
@@ -1704,6 +1704,7 @@ function renderModeGrid() {
       ${m.desc ? `<div class="m-desc">${m.desc}</div>` : ""}
     </div>
   `).join("");
+  const isM1 = selectedMode === "M1";
   const isDirectEcom = selectedMode === "DIRECT_ECOM";
   const isDirectNurture = selectedMode === "DIRECT_NURTURE";
   const isDirectAny = isDirectEcom || isDirectNurture;
@@ -1713,6 +1714,8 @@ function renderModeGrid() {
   const isM4 = selectedMode === "M4";
   syncAspectOptionsForMode();
   document.getElementById("ecommerceSection").classList.toggle("hidden", isM7 || isDirectNurture);
+  const specWrap = document.getElementById("prodSpecFieldWrap");
+  if (specWrap) specWrap.classList.toggle("hidden", isM1);
   document.getElementById("nurtureSection").classList.toggle("hidden", !isM7);
   const directSec = document.getElementById("directScriptSection");
   if (directSec) {
@@ -1731,22 +1734,38 @@ function renderModeGrid() {
   const m5Wrap = document.getElementById("m5OutlineWrap");
   if (m5Wrap) m5Wrap.classList.add("hidden");
   const m12Wrap = document.getElementById("m12SourceLinkWrap");
-  if (m12Wrap) m12Wrap.classList.toggle("hidden", !(selectedMode === "M1" || selectedMode === "M2"));
+  if (m12Wrap) m12Wrap.classList.toggle("hidden", selectedMode !== "M2");
   const hideRefVideo = isDirectAny || isM5 || (isM7 && !isUnivClone && nurtureInputMode === "script");
   document.getElementById("refVideoBoxWrap").classList.toggle("hidden", hideRefVideo);
   const keepWrap = document.getElementById("keepDocxLabelWrap");
-  if (keepWrap) keepWrap.classList.toggle("hidden", isDirectAny || isM5 || isUnivClone);
-  document.getElementById("refVideoLabel").textContent = isUnivClone
-    ? "④ 或拖入本地待复刻视频 (.mp4 / .mov)"
-    : isM7
-      ? "⑤ 参考视频 / 剧本 / 图文截图（选填）"
-      : isM5
-        ? "故事大纲文件（选填）"
-        : "④ 参考视频 (.mp4) 或剧本 (.docx/.txt)";
+  if (keepWrap) keepWrap.classList.toggle("hidden", isDirectAny || isM5 || isUnivClone || isM1);
+  const refInp = document.getElementById("refVideoInput");
+  if (refInp) {
+    refInp.setAttribute(
+      "accept",
+      (isM1 || isUnivClone)
+        ? "video/*,.mp4,.mov,.mkv,.avi,.webm,.m4v"
+        : isM5
+          ? ".docx,.txt,.md"
+          : ".docx,.txt,.md,video/*,image/*"
+    );
+  }
+  document.getElementById("refVideoLabel").textContent = isM1
+    ? "④ 上传需要复刻的参考视频"
+    : isUnivClone
+      ? "④ 或拖入本地待复刻视频 (.mp4 / .mov)"
+      : isM7
+        ? "⑤ 参考视频 / 剧本 / 图文截图（选填）"
+        : isM5
+          ? "故事大纲文件（选填）"
+          : "④ 参考视频 (.mp4) 或剧本 (.docx/.txt)";
   const dMain = document.getElementById("refDropMainTxt");
   const dSub = document.getElementById("refDropSubTxt");
   if (dMain && dSub) {
-    if (isUnivClone) {
+    if (isM1) {
+      dMain.textContent = "🎬 点击或拖入需要复刻的参考视频 (.mp4 / .mov)";
+      dSub.textContent = "仅支持上传视频文件，不支持上传剧本文档";
+    } else if (isUnivClone) {
       dMain.textContent = "🎬 点击或拖入待复刻视频 (.mp4 / .mov)";
       dSub.textContent = "上方已粘视频链接则无需上传本地文件";
     } else if (isM7) {
@@ -1946,7 +1965,9 @@ function confirmStyleFromModal() {
 function updateSubmitBtnLabel() {
   const btn = document.getElementById("submitBriefBtn");
   if (!btn || cutoutBusyCount > 0) return;
-  if (selectedMode === "DIRECT_ECOM") {
+  if (selectedMode === "M1") {
+    btn.textContent = "🚀 第一步：解析参考视频并生成复刻剧本";
+  } else if (selectedMode === "DIRECT_ECOM") {
     btn.textContent = "🚀 一键直出带货成片";
   } else if (selectedMode === "DIRECT_NURTURE") {
     btn.textContent = "🚀 一键直出养号成片";
@@ -2247,7 +2268,10 @@ async function parseTuanzhangLink() {
     const res = await api(`/api/jobs/${jid}/parse-link`, { method: "POST", json: { product_link: linkVal } });
     if (res.ok) {
       document.getElementById("prodName").value = res.product_name || "";
-      if (res.product_spec) document.getElementById("prodSpec").value = res.product_spec;
+      if (res.product_spec && selectedMode !== "M1") {
+        const spEl = document.getElementById("prodSpec");
+        if (spEl) spEl.value = res.product_spec;
+      }
       if (res.product_image) uploadedProdImg = res.product_image;
       const gCount = (res.gallery || []).length;
       prev.style.color = "var(--green)";
@@ -2417,7 +2441,22 @@ async function handleFiles(fileList, kind) {
     return;
   }
 
-  for (const file of files) {
+  let refTargetFiles = files;
+  if (selectedMode === "M1") {
+    const isVidFile = f => /\.(mp4|mov|mkv|avi|webm|m4v|flv|ts|3gp|wmv|mpeg|mpg)$/i.test(String(f?.name || "")) || /^video\//i.test(String(f?.type || ""));
+    const nonVidFiles = files.filter(f => !isVidFile(f));
+    if (nonVidFiles.length > 0) {
+      showToast("🚫 模式1不支持上传剧本或图片，仅支持上传需要复刻的参考视频（.mp4 / .mov 等视频文件）！", "red", 4600);
+    }
+    refTargetFiles = files.filter(isVidFile);
+    if (!refTargetFiles.length) {
+      const rInp = document.getElementById("refVideoInput");
+      if (rInp) rInp.value = "";
+      return;
+    }
+  }
+
+  for (const file of refTargetFiles) {
     const pillBox = document.getElementById("refVideoPills");
     const span = document.createElement("span");
     span.className = "file-pill";
@@ -2427,19 +2466,19 @@ async function handleFiles(fileList, kind) {
 
     const isImg = /\.(jpg|jpeg|png|webp)$/i.test(file.name);
     const upKind = isImg ? "ref_image" : kind;
-    const res = await fetch(apiUrl(`/api/jobs/${jid}/upload?kind=${upKind}`), {
+    const res = await fetch(apiUrl(`/api/jobs/${jid}/upload?kind=${upKind}&mode=${encodeURIComponent(selectedMode)}`), {
       method: "POST",
       headers: { "Authorization": "Bearer " + token, "X-File-Name": encodeURIComponent(file.name) },
       body: file,
     });
     const j = await res.json();
-    if (!res.ok) { span.textContent = "❌ 上传失败"; return; }
-    span.textContent = `✅ ${isImg ? "🖼️ " : ""}${shortFileName(file.name, 28)}`;
-    uploadedRefVideos.push(j.filename);
-    if (/\.(docx|txt|md)$/i.test(file.name) && selectedMode === "M1") {
-      const keepChk = document.getElementById("keepDocxPlot");
-      if (keepChk) keepChk.checked = true;
+    if (!res.ok) {
+      span.textContent = "❌ " + (j.error || "上传失败");
+      showToast(j.error || "上传失败", "red", 4200);
+      return;
     }
+    span.textContent = `✅ ${isImg ? "🖼️ " : "🎬 "}${shortFileName(file.name, 28)}`;
+    uploadedRefVideos.push(j.filename);
   }
 }
 
@@ -2521,7 +2560,7 @@ async function submitBrief() {
   } else {
     prodLink = document.getElementById("prodLink").value.trim();
     prodName = document.getElementById("prodName").value.trim();
-    prodSpec = document.getElementById("prodSpec").value.trim();
+    prodSpec = selectedMode === "M1" ? "" : (document.getElementById("prodSpec")?.value || "").trim();
     if (!prodLink && !prodName && !uploadedProdImg) {
       if (activeRadarImport && currentUser?.can_use_competitor_radar) {
         const ban = document.getElementById("radarMissingProductBanner");
@@ -2542,10 +2581,15 @@ async function submitBrief() {
     } else if (!prodName && !prodLink && uploadedProdImg) {
       prodName = "识图原创商品_" + selectedMode;
     }
-    if (isM12) {
+    if (selectedMode === "M1") {
+      const hasRefVid = uploadedRefVideos.some(fn => /\.(mp4|mov|mkv|avi|webm|m4v|flv|ts|3gp|wmv|mpeg|mpg)$/i.test(String(fn)));
+      if (!hasRefVid) {
+        return showToast("模式1仅支持上传需要复刻的参考视频（.mp4 / .mov），请先在④上传参考视频文件！若无参考视频想免剧本原创请选『模式2』", "red", 4800);
+      }
+    } else if (selectedMode === "M2") {
       const m12Raw = document.getElementById("m12SourceInput")?.value.trim() || "";
       if (!uploadedRefVideos.length && !m12Raw) {
-        return showToast(`模式${selectedMode === "M1" ? "1" : "2"}必须拖入『对标视频(.mp4) / 参考剧本(.docx/.txt)』或在④框粘贴链接/剧本文本！若无参考素材想纯原创请选『模式5』`, "red", 4800);
+        return showToast("模式2必须拖入『对标视频(.mp4) / 参考剧本(.docx/.txt)』或在④框粘贴链接/剧本文本！", "red", 4800);
       }
       if (/https?:\/\//i.test(m12Raw)) sourceLink = m12Raw;
       else if (m12Raw) m7Outline = m12Raw;
@@ -2585,9 +2629,9 @@ async function submitBrief() {
   btn.disabled = true;
   try {
     const jid = await ensureDraftJob();
-    const storyOutline = (selectedMode === "M5" || isDirectAny) ? "" : m7Outline;
+    const storyOutline = (selectedMode === "M1" || selectedMode === "M5" || isDirectAny) ? "" : m7Outline;
     const initNote = isDirectAny ? "" : (document.getElementById("initCreativeNote")?.value.trim() || "");
-    const keepPlotNote = (!isDirectAny && selectedMode !== "M5" && document.getElementById("keepDocxPlot")?.checked)
+    const keepPlotNote = (!isDirectAny && selectedMode !== "M1" && selectedMode !== "M5" && document.getElementById("keepDocxPlot")?.checked)
       ? "【特别指令】本次已上传现成参考剧本，请尽量保留原稿完整剧情桥段与转化节奏，仅做人物虚构化避险、砍寒暄提速及零功效零承诺合规清洗！"
       : "";
     const mergedNotes = [keepPlotNote, initNote].filter(Boolean).join("\n");
@@ -4211,8 +4255,12 @@ async function importRadarVideoToWorkspace(itemId, targetMode = "M1") {
       json: { item_id: itemId, target_mode: targetMode, job_id: draftUploadJobId || "" },
     });
     closeCompetitorRadarModal();
-    if (canUseLegacyUi() && uiEdition !== "v1_legacy") {
-      setUiEdition("v1_legacy", false);
+    if (!getActiveModesList().some(m => m.id === targetMode)) {
+      if (SIMPLE_MODES.some(m => m.id === targetMode)) {
+        setUiEdition("v2_simple", false);
+      } else if (canUseLegacyUi()) {
+        setUiEdition("v1_legacy", false);
+      }
     }
 
     selectedMode = targetMode;
