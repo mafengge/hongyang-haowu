@@ -644,7 +644,7 @@
             <label>🎵 背景音乐</label>
             <div class="aspect-grid" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px;">
               <div class="aspect-btn active" id="bgmModeNoneBtn" onclick="selectBgmMode('none')">
-                🔇 默认无 BGM<small>复刻视频自动用原片配乐</small>
+                🎵 默认使用原视频 BGM<small>自动剥离人声复用上传视频配乐</small>
               </div>
               <div class="aspect-btn" id="bgmModeCustomBtn" onclick="selectBgmMode('custom_upload')">
                 📤 上传自定义 BGM<small>支持本地音频或视频文件</small>
@@ -1778,6 +1778,13 @@ function renderModeGrid() {
       dMain.textContent = "📹 点击或拖入参考视频 (.mp4) / 剧本 (.docx)";
       dSub.textContent = "支持视频、Word 文档或 TXT 文本";
     }
+  }
+  const bgmDefaultBtn = document.getElementById("bgmModeNoneBtn");
+  if (bgmDefaultBtn) {
+    const usesRefVideoBgm = isM1 || selectedMode === "M2" || selectedMode === "M3" || isM4 || (isM7 && (isUnivClone || nurtureInputMode !== "script"));
+    bgmDefaultBtn.innerHTML = usesRefVideoBgm
+      ? "🎵 默认使用原视频 BGM<small>自动剥离人声复用上传视频配乐</small>"
+      : "🔇 默认无 BGM<small>纯净人声+剧情拟音母带</small>";
   }
   const tLive = document.getElementById("thumbStyleLive");
   const t3d = document.getElementById("thumbStyle3d");
