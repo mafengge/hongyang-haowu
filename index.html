@@ -435,8 +435,7 @@
               <div>
                 <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;">商品图片（支持 1～6 张，自动抠图）</label>
                 <div class="drop-box" style="margin-bottom:0;" id="prodDropBox" onclick="if(!cutoutBusyCount) document.getElementById('prodImgInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'product_image')">
-                  <div class="d-main">🖼️ 点击或拖入商品图（支持多选）</div>
-                  <div class="d-sub">第1张为主图，其余为细节展示图</div>
+                  <div class="d-main">🖼️ 点击或拖入商品图</div>
                   <div id="prodImgPills"></div>
                 </div>
                 <input type="file" id="prodImgInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files,'product_image')" />
@@ -476,13 +475,13 @@
               <label>③ 赛道类型</label>
               <div class="aspect-grid" style="margin-bottom:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
                 <div class="aspect-btn active" id="subTouch" onclick="selectNurtureSub('touching_story')">
-                  ❤️ 感人正能量<small>温情叙事短片</small>
+                  ❤️ 感人正能量
                 </div>
                 <div class="aspect-btn" id="subAlien" onclick="selectNurtureSub('alien_scifi')">
-                  🛸 外星科普奇观<small>脑洞观测悬念</small>
+                  🛸 外星科普奇观
                 </div>
                 <div class="aspect-btn" id="subClone" onclick="selectNurtureSub('universal_clone')">
-                  🎬 通用视频复刻<small>全题材1:1换皮</small>
+                  🎬 通用视频复刻
                 </div>
               </div>
             </div>
@@ -1145,32 +1144,24 @@
 const SIMPLE_MODES = [
   {
     id: "M1",
-    title: "模式1：带货视频 · 爆款全息复刻（支持同品 & A品换B品）",
-    desc: "传参考视频/抖音链接 + 我方商品图 → 1:1复刻分镜构图与原片BGM，自动换成我方商品",
+    title: "模式1：带货视频 · 爆款复刻",
+    desc: "",
     needVideo: true,
     needProd: true,
     isDirectScript: false,
   },
   {
     id: "M5",
-    title: "模式2：带货视频 · 爆款深度原创（免写剧本）",
+    title: "模式2：带货视频 · 爆款原创",
     desc: "",
     needVideo: false,
     needProd: true,
     isDirectScript: false,
   },
   {
-    id: "DIRECT_NURTURE",
-    title: "模式3：养号视频 · 现成剧本直出",
-    desc: "",
-    needVideo: false,
-    needProd: false,
-    isDirectScript: true,
-  },
-  {
     id: "M7",
-    title: "模式4：养号视频 · 爆款全息复刻（0商品）",
-    desc: "粘贴抖音链接或拖入本地 .mp4 → 全题材1:1复刻构图节奏、等字数防吞字与原片BGM",
+    title: "模式3：养号视频 · 爆款复刻",
+    desc: "",
     needVideo: true,
     needProd: false,
     isDirectScript: false,
@@ -1178,13 +1169,14 @@ const SIMPLE_MODES = [
 ];
 
 const LEGACY_MODES = [
-  { id: "DIRECT_ECOM", title: "模式1：带货视频 · 现成剧本直出", desc: "定稿带货剧本 + 商品图 → 一字不改直出成片", needVideo: false, needProd: true, isDirectScript: true },
-  { id: "M2", title: "模式2：跨品故事框架嫁接", desc: "参考视频/剧本 + 新商品 → 保留冲突骨架并替换为当前商品", needVideo: true, needProd: true },
-  { id: "M3", title: "模式3：二创混剪 → 纯AI剧情剧", desc: "混剪带货片 + 商品图 → 改编为纯AI原创人物剧情", needVideo: true, needProd: true },
-  { id: "M4", title: "模式4：感人故事软植入", desc: "感人故事链接/视频 + 商品图 → 温情故事自然融入商品", needVideo: true, needProd: true },
-  { id: "M5", title: "模式5：爆款母本深度原创", desc: "只传商品链接或商品图 → 自动匹配爆款叙事母本全权原创", needVideo: false, needProd: true },
-  { id: "M6", title: "模式6：外部对标视频风格蒸馏", desc: "拖入 1~3 条参考视频提取叙事风格 + 商品图生成带货剧", needVideo: true, needProd: true },
-  { id: "M7", title: "模式7：纯养号剧情短片", desc: "链接/新闻/参考片 → 超写实真人或3D动画温情破圈短片（0商品）", needVideo: true, needProd: false },
+  { id: "DIRECT_ECOM", title: "模式1：带货视频 · 现成剧本直出", desc: "", needVideo: false, needProd: true, isDirectScript: true },
+  { id: "M2", title: "模式2：跨品故事框架嫁接", desc: "", needVideo: true, needProd: true },
+  { id: "M3", title: "模式3：二创混剪 → 纯AI剧情剧", desc: "", needVideo: true, needProd: true },
+  { id: "M4", title: "模式4：感人故事软植入", desc: "", needVideo: true, needProd: true },
+  { id: "M5", title: "模式5：爆款母本深度原创", desc: "", needVideo: false, needProd: true },
+  { id: "M6", title: "模式6：外部对标视频风格蒸馏", desc: "", needVideo: true, needProd: true },
+  { id: "M7", title: "模式7：纯养号剧情短片", desc: "", needVideo: true, needProd: false },
+  { id: "DIRECT_NURTURE", title: "模式8：养号视频 · 现成剧本直出", desc: "", needVideo: false, needProd: false, isDirectScript: true },
 ];
 
 const MODE_BADGE_MAP = {
@@ -1665,8 +1657,8 @@ function setUiEdition(nextEd, interactive = false) {
   if (interactive) {
     showToast(
       uiEdition === "v2_simple"
-        ? "✨ 已切换至极简工作台（4入口）"
-        : "🛠️ 已切换至全能工作台（全模式）",
+        ? "✨ 已切换至极简工作台"
+        : "🛠️ 已切换至全能工作台",
       "green",
       2800
     );
@@ -1737,8 +1729,8 @@ function renderModeGrid() {
     const m12Inp = document.getElementById("m12SourceInput");
     if (m12Inp) {
       m12Inp.placeholder = isM1
-        ? "选填：粘贴要复刻的抖音视频分享口令/链接（或在下方直接拖入本地 .mp4；原片讲A商品也会自动替换为我方B商品）"
-        : "粘贴抖音分享口令/链接或剧本正文（也可直接拖入下方文件）";
+        ? "粘贴抖音视频链接/口令（或直接拖入下方视频）"
+        : "粘贴抖音链接/口令或剧本正文";
     }
   }
   const hideRefVideo = isDirectAny || isM5 || (isM7 && !isUnivClone && nurtureInputMode === "script");
@@ -1757,36 +1749,28 @@ function renderModeGrid() {
     );
   }
   document.getElementById("refVideoLabel").textContent = isM1
-    ? "④ 待复刻的参考视频（粘贴抖音链接或拖入 .mp4；支持同品或A商品换B商品）"
+    ? "④ 参考视频"
     : isUnivClone
-      ? "④ 或拖入本地待复刻视频 (.mp4 / .mov)"
+      ? "④ 本地视频"
       : isM7
-        ? "⑤ 参考视频 / 剧本 / 图文截图（选填）"
+        ? "⑤ 参考素材（选填）"
         : isM5
-          ? "故事大纲文件（选填）"
-          : "④ 参考视频 (.mp4) 或剧本 (.docx/.txt)";
+          ? "故事大纲（选填）"
+          : "④ 参考视频或剧本";
   const dMain = document.getElementById("refDropMainTxt");
   const dSub = document.getElementById("refDropSubTxt");
   if (dMain && dSub) {
-    let subTxt = "";
-    if (isM1) {
-      dMain.textContent = "🎬 点击或拖入需要复刻的参考视频 (.mp4 / .mov)";
-      subTxt = "";
-    } else if (isUnivClone) {
-      dMain.textContent = "🎬 点击或拖入待复刻视频 (.mp4 / .mov)";
-      subTxt = "上方已粘视频链接则无需上传本地文件";
+    if (isM1 || isUnivClone) {
+      dMain.textContent = "🎬 点击或拖入参考视频 (.mp4 / .mov)";
     } else if (isM7) {
-      dMain.textContent = "📹 点击或拖入参考视频 / 截图 / 剧本（选填）";
-      subTxt = "支持 .mp4 / .jpg / .docx / .txt";
+      dMain.textContent = "📹 点击或拖入参考视频 / 截图 / 剧本";
     } else if (isM5) {
-      dMain.textContent = "📄 点击或拖入故事大纲 .docx / .txt（选填）";
-      subTxt = "支持 Word 或文本大纲";
+      dMain.textContent = "📄 点击或拖入故事大纲 (.docx / .txt)";
     } else {
       dMain.textContent = "📹 点击或拖入参考视频 (.mp4) / 剧本 (.docx)";
-      subTxt = "支持视频、Word 文档或 TXT 文本";
     }
-    dSub.textContent = subTxt;
-    dSub.classList.toggle("hidden", !subTxt);
+    dSub.textContent = "";
+    dSub.classList.add("hidden");
   }
   const bgmDefaultBtn = document.getElementById("bgmModeNoneBtn");
   if (bgmDefaultBtn) {
