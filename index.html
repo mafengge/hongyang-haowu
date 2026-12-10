@@ -635,7 +635,7 @@
               <span id="directScriptCharHint">支持直接拖入 .docx / .txt 剧本文件</span>
               <span id="directScriptDocPill" style="color:var(--green);font-weight:700;"></span>
             </div>
-            <div id="directComplianceAlertBox" class="hidden" style="margin-top:9px;background:rgba(255,92,92,.13);border:1.5px solid rgba(255,92,92,.72);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
+            <div id="directComplianceAlertBox" class="hidden" style="margin-top:9px;background:rgba(232,190,112,.12);border:1.5px solid rgba(232,190,112,.75);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
           </div>
 
           <input type="hidden" id="initCreativeNote" />
@@ -825,6 +825,7 @@
               <strong><span class="step-num">2</span>审阅剧本</strong>
               <span id="complianceTag" class="badge"></span>
             </div>
+            <div id="reviewComplianceAlertBox" class="hidden" style="margin:8px 0 10px;background:rgba(232,190,112,.11);border:1.5px solid rgba(232,190,112,.68);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
             <textarea id="scriptEditor" class="script-editor" oninput="updateScriptEstimate(this.value)"></textarea>
             <div id="aiReviseBoxWrap" style="background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
               <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px;">🤖 AI 辅助改稿 <span style="font-weight:400;opacity:.85;">（选填 · 剧本满意无需填写，直接点下方绿色按钮提交生成即可）</span></div>
@@ -2034,14 +2035,19 @@ function renderDirectComplianceAlert(blockers, errMsg) {
   const arr = Array.isArray(blockers) ? blockers : [];
   const rowsHtml = arr.slice(0, 8).map(b => {
     const w = escapeHtmlSafe(b.matched || (Array.isArray(b.matched_words) ? b.matched_words.join("、") : "敏感词"));
-    const cat = escapeHtmlSafe(b.category || "平台合规红线");
-    const sug = escapeHtmlSafe(b.suggestion || "请在上方剧本框删除或替换为日常客观表述");
-    return `<li style="margin-bottom:5px;">命中 <b style="color:#ffb3b3;background:rgba(255,60,60,.24);padding:1px 6px;border-radius:4px;">${w}</b> <span style="color:var(--muted);">（${cat}）</span><br/><span style="color:#ffd89b;font-size:11.8px;">💡 建议：${sug}</span></li>`;
+    const cat = escapeHtmlSafe(b.category || "平台合规/限流提示");
+    const sug = escapeHtmlSafe(b.suggestion || "可按剧情上下文人工判断是否需要替换");
+    return `<li style="margin-bottom:5px;">命中 <b style="color:#ffd89b;background:rgba(232,190,112,.24);padding:1px 6px;border-radius:4px;">${w}</b> <span style="color:var(--muted);">（${cat}）</span><br/><span style="color:#ffe4b5;font-size:11.8px;">💡 建议：${sug}</span></li>`;
   }).join("");
   box.innerHTML = `
-    <div style="font-weight:800;color:#ff9c9c;margin-bottom:6px;">${escapeHtmlSafe(errMsg || "🚫 检测到平台违禁/封车风险词（未扣一分钱，剧本未做自动篡改）")}</div>
+    <div style="font-weight:800;color:var(--gold);margin-bottom:6px;">${escapeHtmlSafe(errMsg || "⚠️ 风险提示：检测到平台敏感/限流风险词（仅作提醒，不限制下一步，由人工判断）")}</div>
     <ul style="margin:0;padding-left:18px;color:#f2f5fb;">${rowsHtml}</ul>
-    <div style="margin-top:6px;font-size:11.8px;color:#cfe0ff;">👉 请直接在上方剧本输入框里把标红字眼改掉后，再次点击下方按钮即可立即启动生片！</div>
+    <div style="margin-top:9px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px dashed rgba(232,190,112,.35);">
+      <span style="font-size:11.8px;color:#cfe0ff;">👉 您可在上方剧本框手动修改，或人工评估无碍后直接继续下一步：</span>
+      <button type="button" class="btn btn-gold" style="padding:6px 14px;font-size:12.5px;font-weight:700;" onclick="submitBrief(true)">
+        🚀 我已人工判断无碍 · 保持原稿继续下一步
+      </button>
+    </div>
   `;
   box.classList.remove("hidden");
   box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2468,7 +2474,8 @@ async function handleFiles(fileList, kind) {
   }
 }
 
-async function submitBrief() {
+async function submitBrief(forceIgnoreComplianceRisk = false) {
+  const ignoreComplianceRisk = forceIgnoreComplianceRisk === true;
   if (cutoutBusyCount > 0) {
     return showToast("AI 神经网络正在对商品图自动去背景抠图，请稍等几秒抠图完成后再点启动", "gold");
   }
@@ -2653,18 +2660,38 @@ async function submitBrief() {
         bgm_mode: selectedBgmMode,
         selected_songs: selectedBgmMode === "auto" ? selectedSongs : [],
         skin_id: document.getElementById("adminSkinSelect")?.value || "",
+        advisory_ui: true,
+        ignore_compliance_risk: ignoreComplianceRisk,
       }
     });
-    if (subRes && subRes.compliance_blocked) {
-      renderDirectComplianceAlert(subRes.blockers || [], subRes.error);
-      showToast(subRes.error || "剧本含违禁风险词，请在剧本框内修改标红词后再启动", "red", 5800);
+    if (subRes && (subRes.compliance_warning_confirm || subRes.compliance_blocked)) {
+      const bList = Array.isArray(subRes.blockers) ? subRes.blockers : [];
+      renderDirectComplianceAlert(bList, subRes.error);
+      const hitSummary = bList.slice(0, 6).map(b => {
+        const w = b.matched || (Array.isArray(b.matched_words) ? b.matched_words.join("、") : "敏感词");
+        const cat = b.category ? `（${b.category}）` : "";
+        return `• ${w}${cat}`;
+      }).join("\n");
+      const proceedAnyway = window.confirm(
+        `⚠️ 合规/限流风险提示（人工判断，不强制限制）：\n\n` +
+        `检测到剧本中包含以下风险/敏感词：\n${hitSummary || "• 敏感表述"}\n\n` +
+        `• 点击【确定】：我已人工判断无碍，保持原剧本一字不改直接进入下一步生成成片！\n` +
+        `• 点击【取消】：先留在剧本框查看建议或手动修改（稍后也可点提示框内按钮直接继续）。`
+      );
+      if (proceedAnyway) {
+        btn.disabled = false;
+        return await submitBrief(true);
+      }
+      showToast("⚠️ 已提示风险词，您可在剧本框修改，或点击提示框内【保持原稿继续下一步】直接生成", "gold", 5800);
       return;
     }
     activeJobId = jid;
     clearDraftForm();
     showToast(
       isDirectAny
-        ? "🚀 剧本合规秒过检（一字未改）！已直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线"
+        ? (ignoreComplianceRisk
+            ? "🚀 已按人工判断原稿放行（一字未改）！直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线"
+            : "🚀 剧本合规秒过检（一字未改）！已直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线")
         : "任务已提交至智能制片管线，正在高速创作合规剧本",
       "green",
       4500
@@ -3485,18 +3512,39 @@ async function loadJobDetail(jid) {
     lastLoadedServerScriptSnap = serverMd;
   }
   const cTag = document.getElementById("complianceTag");
+  const revAlertBox = document.getElementById("reviewComplianceAlertBox");
   const cbList = Array.isArray(j.compliance_blockers) ? j.compliance_blockers : [];
   if (j.compliance_ok) {
     cTag.textContent = "✅ 合规通过";
     cTag.style.background = "rgba(56,201,118,.15)";
     cTag.style.color = "var(--green)";
     cTag.style.borderColor = "rgba(56,201,118,.45)";
+    if (revAlertBox) {
+      revAlertBox.classList.add("hidden");
+      revAlertBox.innerHTML = "";
+    }
   } else {
     const bWords = cbList.map(b => b.matched).filter(Boolean).slice(0, 4).join("、");
-    cTag.textContent = cbList.length ? `🚫 违禁词拦截(${cbList.length}处)：${bWords}` : "⏳ 合规待确认";
-    cTag.style.background = "rgba(255,92,92,.18)";
-    cTag.style.color = "var(--red)";
-    cTag.style.borderColor = "rgba(255,92,92,.55)";
+    cTag.textContent = cbList.length ? `⚠️ 风险提示(${cbList.length}处)：${bWords}（人工判断可继续）` : "⏳ 合规待确认";
+    cTag.style.background = "rgba(232,190,112,.18)";
+    cTag.style.color = "var(--gold)";
+    cTag.style.borderColor = "rgba(232,190,112,.58)";
+    if (revAlertBox && cbList.length > 0) {
+      const rRows = cbList.slice(0, 6).map(b => {
+        const w = escapeHtmlSafe(b.matched || "敏感词");
+        const cat = escapeHtmlSafe(b.category || "平台风险提示");
+        const sug = escapeHtmlSafe(b.suggestion || "可按剧情语境人工判断是否需要微调");
+        return `<li style="margin-bottom:4px;">命中 <b style="color:#ffd89b;background:rgba(232,190,112,.22);padding:1px 6px;border-radius:4px;">${w}</b> <span style="color:var(--muted);">（${cat}）</span> · <span style="color:#ffe4b5;font-size:11.8px;">💡 ${sug}</span></li>`;
+      }).join("");
+      revAlertBox.innerHTML = `
+        <div style="font-weight:700;color:var(--gold);margin-bottom:4px;">⚠️ 风险提示（仅提醒，不限制下一步）：</div>
+        <ul style="margin:0;padding-left:18px;color:#f2f5fb;">${rRows}</ul>
+        <div style="margin-top:5px;font-size:11.8px;color:#cfe0ff;">👉 您可在下方剧本框修改，或人工判断无碍后直接点击绿色【✅ 满意提交 · 开始生成成片】继续下一步。</div>
+      `;
+      revAlertBox.classList.remove("hidden");
+    } else if (revAlertBox) {
+      revAlertBox.classList.add("hidden");
+    }
   }
 
   document.getElementById("retryArea").classList.toggle("hidden", j.status !== "failed");
@@ -3678,7 +3726,7 @@ async function saveScriptManual() {
   const md = document.getElementById("scriptEditor").value;
   const r = await api(`/api/jobs/${activeJobId}/script`, { method: "PUT", json: { script_md: md } });
   if (!r.job.compliance_ok) {
-    showToast("检测到敏感词：" + r.job.compliance_blockers.map(b => `${b.matched}`).join("、"), "red", 5000);
+    showToast("⚠️ 风险提示：检测到敏感/风险词（" + r.job.compliance_blockers.map(b => `${b.matched}`).join("、") + "），请人工判断（不限制继续下一步）", "gold", 5200);
   } else {
     showToast("剧本已保存并通过零功效·零承诺检测", "green");
   }
@@ -3731,10 +3779,18 @@ async function startFullProduction() {
     const md = document.getElementById("scriptEditor").value;
     const saveRes = await api(`/api/jobs/${activeJobId}/script`, { method: "PUT", json: { script_md: md } });
     if (saveRes.job && saveRes.job.compliance_ok === false) {
-      const words = (saveRes.job.compliance_blockers || []).map(b => b.matched).filter(Boolean).join("、");
-      showToast(`🚫 合规红牌硬拦截：剧本中仍含敏感/违规词（${words || "详见右上角红标"}），请先修改剧本清除后再启动生片！`, "red", 5800);
-      await loadJobDetail(activeJobId);
-      return;
+      const cbArr = Array.isArray(saveRes.job.compliance_blockers) ? saveRes.job.compliance_blockers : [];
+      const hitLines = cbArr.slice(0, 6).map(b => `• ${b.matched || "敏感词"}${b.category ? `（${b.category}）` : ""}`).join("\n");
+      const okGo = window.confirm(
+        `⚠️ 合规/限流风险提示（人工判断，不强制限制）：\n\n` +
+        `当前剧本检测到以下风险/敏感词：\n${hitLines || "• 敏感表述"}\n\n` +
+        `• 点击【确定】：我已人工判断无碍，忽略风险提示立即进入下一步生成成片！\n` +
+        `• 点击【取消】：先暂停，返回剧本框手动修改。`
+      );
+      if (!okGo) {
+        await loadJobDetail(activeJobId);
+        return;
+      }
     }
     if (saveRes.job && saveRes.job.mode !== "M7" && Array.isArray(saveRes.job.product_gallery) && saveRes.job.product_gallery.some(x => x.face_risk && x.face_risk.has_face)) {
       const okClean = window.confirm("⚠️ 肖像排雷提醒：本单商品图检测到印有真人/明星人脸尚未净化！\n\n点击【确定】立即无痕擦除商品图人像后再启动生图生视频（推荐）；\n点击【取消】暂停操作。");
