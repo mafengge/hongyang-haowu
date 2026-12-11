@@ -3536,22 +3536,40 @@ async function loadJobDetail(jid) {
 
   syncJobLogViewer(j);
 
-  // 剧本审阅显示
-  const showReview = j.status === "awaiting_script_approval" || (j.script_md && j.status === "failed");
+  // 剧本审阅显示（增加空剧本硬护栏：绝不允许空黑框伪装成“合规通过”，立即提示重生成并禁止提交空剧本）
+  const serverMd = j.script_md || "";
+  const isEmptyAwaitingScript = j.status === "awaiting_script_approval" && serverMd.trim().length < 25;
+  const showReview = j.status === "awaiting_script_approval" || (serverMd.trim().length >= 25 && j.status === "failed");
   document.getElementById("scriptReviewArea").classList.toggle("hidden", !showReview);
   const editorEl = document.getElementById("scriptEditor");
-  const serverMd = j.script_md || "";
   const jobKey = j.job_id + "_" + j.status;
   const serverScriptUpdatedWhileClean = (serverMd !== lastLoadedServerScriptSnap) && (editorEl.value === lastLoadedServerScriptSnap);
-  if (showReview && (lastLoadedScriptJob !== jobKey || serverScriptUpdatedWhileClean)) {
+  if (showReview && (lastLoadedScriptJob !== jobKey || serverScriptUpdatedWhileClean || (!editorEl.value.trim() && serverMd.trim()))) {
     editorEl.value = serverMd;
     lastLoadedScriptJob = jobKey;
     lastLoadedServerScriptSnap = serverMd;
   }
+  const approveBtnEl = document.getElementById("approveStartBtn");
+  if (approveBtnEl) {
+    approveBtnEl.disabled = isEmptyAwaitingScript && editorEl.value.trim().length < 25;
+  }
   const cTag = document.getElementById("complianceTag");
   const revAlertBox = document.getElementById("reviewComplianceAlertBox");
   const cbList = Array.isArray(j.compliance_blockers) ? j.compliance_blockers : [];
-  if (j.compliance_ok) {
+  if (isEmptyAwaitingScript && editorEl.value.trim().length < 25) {
+    cTag.textContent = "⚠️ 剧本未返回 · 请重生成";
+    cTag.style.background = "rgba(255,95,95,.18)";
+    cTag.style.color = "#ff9c9c";
+    cTag.style.borderColor = "rgba(255,95,95,.55)";
+    if (revAlertBox) {
+      revAlertBox.innerHTML = `
+        <div style="font-weight:700;color:#ff9c9c;margin-bottom:4px;">🚨 上次写本未返回有效正文（已自动阻止空剧本生片）：</div>
+        <div style="color:#f2f5fb;font-size:12.4px;">常见原因：① 您的林境 API Key 在林境后台勾选了『模型限制』白名单（未开通编剧模型权限，请在林境后台【令牌】编辑中清空模型限制）；② 网络瞬时中断。</div>
+        <div style="margin-top:8px;"><button type="button" class="btn btn-gold" style="padding:6px 14px;font-size:12.5px;" onclick="askAiRegenerateFresh()">🔄 立即重新生成剧本</button></div>
+      `;
+      revAlertBox.classList.remove("hidden");
+    }
+  } else if (j.compliance_ok) {
     cTag.textContent = "✅ 合规通过";
     cTag.style.background = "rgba(56,201,118,.15)";
     cTag.style.color = "var(--green)";
@@ -3810,6 +3828,11 @@ async function askAiRegenerateFresh() {
 
 async function startFullProduction() {
   if (!activeJobId) return;
+  const mdCheck = (document.getElementById("scriptEditor")?.value || "").trim();
+  if (mdCheck.length < 25) {
+    showToast("当前剧本框为空或字数过少，无法提交生片！请先点击「🎲 推翻重来」重新生成剧本。", "red", 5200);
+    return;
+  }
   const btn = document.getElementById("approveStartBtn");
   if (btn) btn.disabled = true;
   try {
