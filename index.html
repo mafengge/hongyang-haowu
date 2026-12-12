@@ -1166,6 +1166,14 @@ const SIMPLE_MODES = [
     needProd: false,
     isDirectScript: false,
   },
+  {
+    id: "DIRECT_NURTURE",
+    title: "模式4：养号视频 · 现成剧本直出",
+    desc: "",
+    needVideo: false,
+    needProd: false,
+    isDirectScript: true,
+  },
 ];
 
 const LEGACY_MODES = [
@@ -1976,7 +1984,7 @@ function updateSubmitBtnLabel() {
   } else if (selectedMode === "M5") {
     btn.textContent = "🚀 第一步：生成原创剧本";
   } else if (selectedMode === "M7" && nurtureSubtype === "universal_clone") {
-    btn.textContent = "🚀 第一步：解析原片并生成剧本";
+    btn.textContent = "🚀 一键全息换皮复刻成片";
   } else {
     btn.textContent = "🚀 第一步：生成剧本";
   }
@@ -2669,6 +2677,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
       ? (document.getElementById("m4LightOsSel")?.value || "auto")
       : (document.getElementById("m7LightOsSel")?.value || "auto");
 
+    const isUnivCloneRun = isM7 && nurtureSubtype === "universal_clone";
     const subRes = await api(`/api/jobs/${jid}/submit-brief`, {
       method: "POST",
       json: {
@@ -2690,7 +2699,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         clone_visual_style: document.getElementById("m7CloneStyleSel")?.value || "auto_follow",
         clone_bgm_mode: selectedBgmMode === "force_none" ? "no_bgm" : (selectedBgmMode === "auto" ? "library_match" : "source_bgm"),
         clone_pacing_override: document.getElementById("m7ClonePacingSel")?.value || "auto_follow",
-        auto_full_run: isDirectAny,
+        auto_full_run: isDirectAny || isUnivCloneRun,
         provided_script: providedScript,
         story_outline: storyOutline,
         extra_notes: mergedNotes,
@@ -2725,11 +2734,13 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     activeJobId = jid;
     clearDraftForm();
     showToast(
-      isDirectAny
-        ? (ignoreComplianceRisk
-            ? "🚀 已按人工判断原稿放行（一字未改）！直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线"
-            : "🚀 剧本合规秒过检（一字未改）！已直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线")
-        : "任务已提交至智能制片管线，正在高速创作合规剧本",
+      isUnivCloneRun
+        ? "🚀 已启动 Carbon 直读原片一步换皮复刻 → 2K生图 → 锁音色生视频 → 1080p成片！"
+        : isDirectAny
+          ? (ignoreComplianceRisk
+              ? "🚀 已按人工判断原稿放行（一字未改）！直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线"
+              : "🚀 剧本合规秒过检（一字未改）！已直进分镜 → 2K生图 → 锁音色生视频 → 1080p精剪流水线")
+          : "任务已提交至智能制片管线，正在高速创作合规剧本",
       "green",
       4500
     );
