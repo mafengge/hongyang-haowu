@@ -3117,16 +3117,21 @@ async function quickResumeFromHist(jid) {
 }
 
 async function deleteHistoryJob(jid, title) {
-  if (!confirm(`确定要把《${title}》移入回收站隐藏吗？（已生成的底稿图片仍安全保存在 jobs/_trash 中以防误删）`)) return;
+  const targetJob = (allHistoryJobs || []).find(x => x.job_id === jid);
+  const isRunning = targetJob && !["completed", "failed", "awaiting_script_approval"].includes(targetJob.status);
+  const confirmMsg = isRunning
+    ? `《${title}》正在后台运行中，确定要强制中止当前步骤并删除吗？（不会影响其他并发任务，底稿仍保留在 jobs/_trash 中）`
+    : `确定要把《${title}》移入回收站隐藏吗？（已生成的底稿图片仍安全保存在 jobs/_trash 中以防误删）`;
+  if (!confirm(confirmMsg)) return;
   try {
-    await api(`/api/jobs/${jid}`, { method: "DELETE" });
+    const res = await api(`/api/jobs/${jid}`, { method: "DELETE" });
     if (activeJobId === jid) {
       activeJobId = "";
       document.getElementById("jobDetailCard").classList.add("hidden");
       document.getElementById("emptyRightCard").classList.remove("hidden");
     }
     await refreshJobs();
-    showToast(`已将《${title}》安全移入回收站隐藏`, "green");
+    showToast(res?.aborted_running ? `已强制中止《${title}》并移入回收站` : `已将《${title}》安全移入回收站隐藏`, "green");
   } catch (e) {
     showToast(e.message, "red");
   }
