@@ -2950,17 +2950,43 @@ async function refreshJobs() {
     );
     return;
   }
+  const formatMonitorModeCode = m => ({
+    M1: "M1",
+    M2: "M2",
+    M3: "M3",
+    M4: "M4",
+    M5: "M5",
+    M6: "M6",
+    M7: "M7",
+    DIRECT_NURTURE: "M4",
+    DIRECT_ECOM: "带货直出",
+  }[m] || m || "M1");
+
+  const formatMonitorCardTitle = j => {
+    const modeCode = formatMonitorModeCode(j.mode);
+    const accName = String(j.created_by || currentUser?.username || "admin").trim();
+    let vidName = String(j.product_name || j.job_id || "未命名").trim();
+    if (j.mode === "DIRECT_NURTURE") {
+      vidName = vidName.replace(/^养号直出[_\-\s]+/, "") || vidName;
+    } else if (j.mode === "DIRECT_ECOM") {
+      vidName = vidName.replace(/^带货直出[_\-\s]+/, "") || vidName;
+    }
+    return `${modeCode}-${accName}-${vidName}`;
+  };
+
   const renderCard = j => {
     const cls = j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
     const zhTxt = statusToZh(j.status, j.progress);
     const totalFee = (j.cost_summary?.total_cny ?? 0).toFixed(2);
+    const cardTitle = formatMonitorCardTitle(j);
+    const safeCardTitle = escapeHtmlSafe(cardTitle);
     const archQuickHtml = j.status === "completed"
       ? `<span onclick="event.stopPropagation(); archiveCompletedJobManual('${j.job_id}')" style="color:var(--gold);cursor:pointer;text-decoration:underline;margin-left:6px;" title="归档至历史记录">归档</span>`
       : "";
     return `
       <div onclick="loadJobDetail('${j.job_id}')" style="background:var(--panel2);border:2px solid ${j.job_id === activeJobId ? 'var(--gold)' : 'var(--border)'};border-radius:11px;padding:10px 12px;cursor:pointer;min-width:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-          <strong style="font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${formatModeShortTag(j.mode)}·${j.aspect_ratio}] ${j.product_name || j.job_id}</strong>
+          <strong title="${safeCardTitle}" style="font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${safeCardTitle}</strong>
           <span class="status-tag ${cls}" style="white-space:nowrap;">${zhTxt}</span>
         </div>
         <div style="width:100%;height:6px;background:var(--bg);border-radius:99px;overflow:hidden;margin-bottom:5px;">
