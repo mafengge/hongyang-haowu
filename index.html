@@ -3505,11 +3505,11 @@ async function loadJobDetail(jid) {
   document.getElementById("costLlmSub").textContent = `🧠 剧本与分镜 (${cs.llm_calls || 0}次)`;
   document.getElementById("costLlmVal").textContent = `¥${Number(cs.llm_cny || 0).toFixed(2)}`;
   document.getElementById("costImgSub").textContent = imgRuns > imgCnt
-    ? `🖼️ 图片素材 (${imgCnt}张·含重抽${imgRuns}次)`
+    ? `🖼️ 图片素材 (${imgCnt}张·重抽${imgRuns - imgCnt}次)`
     : `🖼️ 图片素材 (${imgCnt}张)`;
   document.getElementById("costImgVal").textContent = `¥${Number(cs.images_cny || 0).toFixed(2)}`;
   document.getElementById("costVidSub").textContent = vidRuns > vidDone
-    ? `📹 视频片段 (${vidDone}/${vidTot}条·含重抽${vidRuns}次)`
+    ? `📹 视频片段 (${vidDone}/${vidTot}条·重抽${vidRuns - vidDone}次)`
     : `📹 视频片段 (${vidDone}/${vidTot}条)`;
   document.getElementById("costVidVal").textContent = `¥${Number(cs.videos_cny || 0).toFixed(2)}`;
   const totLblEl = document.getElementById("costTotalLbl");
