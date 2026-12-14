@@ -326,10 +326,23 @@
           <div class="card-title"><span><span class="step-num">1</span>新建视频任务</span></div>
 
           <div class="field hidden" id="linjingKeyFieldWrap" style="background:rgba(232,190,112,.07); border:1px solid rgba(232,190,112,.35); border-radius:11px; padding:11px 13px;">
-            <label style="color:var(--gold);">🔑 林境 API Key</label>
+            <label id="apiKeyInputLabel" style="color:var(--gold);">🔑 林境 API Key</label>
             <div style="display:flex; gap:8px;">
               <input type="password" id="userLinjingKey" placeholder="粘贴 sk-... 密钥" onkeydown="if(event.key==='Enter') saveAndHideLinjingKey()" />
               <button type="button" class="btn btn-gold" style="white-space:nowrap;padding:0 14px;" onclick="saveAndHideLinjingKey()">保存</button>
+            </div>
+          </div>
+
+          <!-- 自用账号专属：接口通道选择（林境 / LEC 直连） -->
+          <div class="field hidden" id="apiProviderWrap">
+            <label>⚡ 接口通道</label>
+            <div class="aspect-grid">
+              <div class="aspect-btn active" id="provLinjingBtn" onclick="selectApiProvider('linjing')">
+                🌲 林境通道
+              </div>
+              <div class="aspect-btn" id="provLecBtn" onclick="selectApiProvider('lec')">
+                🚀 LEC 直连
+              </div>
             </div>
           </div>
 
@@ -1245,6 +1258,11 @@ let selectedAspect = "auto"; // 模式1与模式4默认自动跟随原片真实�
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
 let selectedImageEngine = localStorage.getItem("hy_image_engine_v3") === "nano_banana" ? "nano_banana" : "image_2_5";
+let selectedApiProvider = localStorage.getItem("hy_api_provider_v1") === "lec" ? "lec" : "linjing";
+let cachedLjKeyVal = "";
+let cachedLecKeyVal = "";
+let serverHasLjMasterKey = false;
+let serverHasLecMasterKey = false;
 let selectedBgmMode = "none";
 let uploadedCustomBgmFile = "";
 
@@ -1624,6 +1642,35 @@ function doLogout() {
   document.getElementById("loginView").classList.remove("hidden");
 }
 
+function canUserSelectApiProvider(u) {
+  return Boolean(u && u.can_select_api_provider === true);
+}
+
+function selectApiProvider(prov, persistRemote = true) {
+  const allowProv = canUserSelectApiProvider(currentUser);
+  selectedApiProvider = (allowProv && prov === "lec") ? "lec" : "linjing";
+  if (allowProv) {
+    localStorage.setItem("hy_api_provider_v1", selectedApiProvider);
+  }
+  const bLj = document.getElementById("provLinjingBtn");
+  const bLec = document.getElementById("provLecBtn");
+  if (bLj) bLj.classList.toggle("active", selectedApiProvider === "linjing");
+  if (bLec) bLec.classList.toggle("active", selectedApiProvider === "lec");
+  const lbl = document.getElementById("apiKeyInputLabel");
+  if (lbl) lbl.textContent = selectedApiProvider === "lec" ? "🔑 LEC API Key" : "🔑 林境 API Key";
+  const inp = document.getElementById("userLinjingKey");
+  if (inp) {
+    inp.value = selectedApiProvider === "lec" ? cachedLecKeyVal : cachedLjKeyVal;
+  }
+  currentUserHasServerKey = selectedApiProvider === "lec"
+    ? Boolean(cachedLecKeyVal || serverHasLecMasterKey)
+    : Boolean(cachedLjKeyVal || serverHasLjMasterKey || (currentUser && currentUser.role === "admin"));
+  syncLinjingKeyFieldVisibility(currentUserHasServerKey);
+  if (allowProv && persistRemote) {
+    api("/api/me/linjing-key", { method: "POST", json: { api_provider: selectedApiProvider } }).catch(() => {});
+  }
+}
+
 function syncLinjingKeyFieldVisibility(hideInput) {
   const wrap = document.getElementById("linjingKeyFieldWrap");
   const topBtn = document.getElementById("editSavedKeyBtn");
@@ -1634,14 +1681,29 @@ function syncLinjingKeyFieldVisibility(hideInput) {
 function saveAndHideLinjingKey() {
   const inp = document.getElementById("userLinjingKey");
   const val = (inp?.value || "").trim();
+  const isLecMode = canUserSelectApiProvider(currentUser) && selectedApiProvider === "lec";
   if (!val) {
-    localStorage.removeItem("zy_lj_key");
+    if (isLecMode) {
+      cachedLecKeyVal = "";
+      localStorage.removeItem("zy_lec_key");
+    } else {
+      cachedLjKeyVal = "";
+      localStorage.removeItem("zy_lj_key");
+    }
     if (!currentUserHasServerKey) syncLinjingKeyFieldVisibility(false);
     return showToast("请粘贴有效的 sk-... 密钥", "red");
   }
-  localStorage.setItem("zy_lj_key", val);
-  currentUserHasServerKey = true;
-  api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: val } }).catch(() => {});
+  if (isLecMode) {
+    cachedLecKeyVal = val;
+    localStorage.setItem("zy_lec_key", val);
+    currentUserHasServerKey = true;
+    api("/api/me/linjing-key", { method: "POST", json: { api_provider: "lec", user_lec_key: val } }).catch(() => {});
+  } else {
+    cachedLjKeyVal = val;
+    localStorage.setItem("zy_lj_key", val);
+    currentUserHasServerKey = true;
+    api("/api/me/linjing-key", { method: "POST", json: { api_provider: "linjing", user_linjing_key: val } }).catch(() => {});
+  }
   syncLinjingKeyFieldVisibility(true);
   showToast("✅ API Key 已保存并自动隐藏", "green");
 }
@@ -2678,16 +2740,26 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     return showToast("您已选中『📤 手动上传自定义 BGM』，请先点击上传框选择一个音频或视频文件（或切回『🔇 默认无 BGM』）！", "gold", 4500);
   }
 
-  const userLjKey = document.getElementById("userLinjingKey").value.trim();
-  if (!userLjKey && !currentUserHasServerKey && (!currentUser || currentUser.role !== "admin")) {
+  const isLecMode = canUserSelectApiProvider(currentUser) && selectedApiProvider === "lec";
+  const rawInputKey = document.getElementById("userLinjingKey").value.trim();
+  const userLjKey = isLecMode ? cachedLjKeyVal : rawInputKey;
+  const userLecKey = isLecMode ? rawInputKey : cachedLecKeyVal;
+  if (!rawInputKey && !currentUserHasServerKey && (!currentUser || currentUser.role !== "admin")) {
     syncLinjingKeyFieldVisibility(false);
     document.getElementById("userLinjingKey")?.focus();
     return showToast("请先填入林境 API Key (sk-...)", "red");
   }
-  if (userLjKey) {
-    localStorage.setItem("zy_lj_key", userLjKey);
+  if (rawInputKey) {
+    if (isLecMode) {
+      cachedLecKeyVal = rawInputKey;
+      localStorage.setItem("zy_lec_key", rawInputKey);
+      api("/api/me/linjing-key", { method: "POST", json: { api_provider: "lec", user_lec_key: rawInputKey } }).catch(() => {});
+    } else {
+      cachedLjKeyVal = rawInputKey;
+      localStorage.setItem("zy_lj_key", rawInputKey);
+      api("/api/me/linjing-key", { method: "POST", json: { api_provider: "linjing", user_linjing_key: rawInputKey } }).catch(() => {});
+    }
     currentUserHasServerKey = true;
-    api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: userLjKey } }).catch(() => {});
     syncLinjingKeyFieldVisibility(true);
   }
 
@@ -2709,7 +2781,9 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     const subRes = await api(`/api/jobs/${jid}/submit-brief`, {
       method: "POST",
       json: {
+        api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "linjing",
         user_linjing_key: userLjKey,
+        ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
         mode: selectedMode,
         aspect_ratio: selectedAspect,
         image_engine: canUserSelectImageEngine(currentUser) ? selectedImageEngine : "economy",
@@ -4717,6 +4791,9 @@ async function bootApp(throwOnError = false) {
     if (allowImgEng) {
       selectImageEngine(selectedImageEngine);
     }
+    const allowApiProv = canUserSelectApiProvider(me.user);
+    const apiProvWrap = document.getElementById("apiProviderWrap");
+    if (apiProvWrap) apiProvWrap.classList.toggle("hidden", !allowApiProv);
     const savedLjKey = (me.saved_linjing_key || localStorage.getItem("zy_lj_key") || "").trim();
     if (savedLjKey) {
       localStorage.setItem("zy_lj_key", savedLjKey);
@@ -4724,9 +4801,18 @@ async function bootApp(throwOnError = false) {
         api("/api/me/linjing-key", { method: "POST", json: { user_linjing_key: savedLjKey } }).catch(() => {});
       }
     }
-    document.getElementById("userLinjingKey").value = savedLjKey;
-    currentUserHasServerKey = Boolean(savedLjKey || me.has_linjing_key || isAdmin);
-    syncLinjingKeyFieldVisibility(currentUserHasServerKey);
+    const savedLecKey = allowApiProv ? (me.saved_lec_key || localStorage.getItem("zy_lec_key") || "").trim() : "";
+    if (savedLecKey) {
+      localStorage.setItem("zy_lec_key", savedLecKey);
+    }
+    cachedLjKeyVal = savedLjKey;
+    cachedLecKeyVal = savedLecKey;
+    serverHasLjMasterKey = Boolean(me.has_linjing_key || isAdmin);
+    serverHasLecMasterKey = Boolean(allowApiProv && me.has_lec_key);
+    const initProv = allowApiProv
+      ? (me.saved_api_provider === "lec" || me.saved_api_provider === "linjing" ? me.saved_api_provider : selectedApiProvider)
+      : "linjing";
+    selectApiProvider(initProv, false);
     updateSoundBtnUI();
     selectNurtureSub(nurtureSubtype);
     setUiEdition(canUseLegacyUi() ? uiEdition : "v2_simple", false);
