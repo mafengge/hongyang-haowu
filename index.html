@@ -1288,7 +1288,22 @@ let radarCacheData = null;
 let currentRadarTab = "live";
 let fissionSourceJobId = "";
 let currentLightboxRedoMeta = null;
-const notifiedRadarIds = new Set();
+const RADAR_NOTIFIED_STORAGE_KEY = "hy_notified_radar_ids_v1";
+const notifiedRadarIds = new Set((() => {
+  try {
+    const arr = JSON.parse(localStorage.getItem(RADAR_NOTIFIED_STORAGE_KEY) || "[]");
+    return Array.isArray(arr) ? arr.map(String) : [];
+  } catch { return []; }
+})());
+function markRadarIdNotified(awemeId) {
+  const id = String(awemeId || "").trim();
+  if (!id) return;
+  notifiedRadarIds.add(id);
+  try {
+    const arr = [...notifiedRadarIds].slice(-300);
+    localStorage.setItem(RADAR_NOTIFIED_STORAGE_KEY, JSON.stringify(arr));
+  } catch {}
+}
 let pollTimer = null;
 let allHistoryJobs = [];
 let histStatusFilter = "ALL";
@@ -4237,8 +4252,9 @@ async function pollCompetitorRadarSilent(isInitial = false) {
     }
     const freshUnseen = (r.new_videos || []).filter(v => !v.seen && v.has_local_video);
     for (const v of freshUnseen) {
-      if (!notifiedRadarIds.has(v.aweme_id)) {
-        notifiedRadarIds.add(v.aweme_id);
+      const aid = String(v.aweme_id || "").trim();
+      if (aid && !notifiedRadarIds.has(aid)) {
+        markRadarIdNotified(aid);
         if (!isInitial) playMicrowaveDing("script");
         const wrap = document.getElementById("toastWrap");
         if (wrap) {
