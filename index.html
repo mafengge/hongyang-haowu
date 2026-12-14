@@ -1187,20 +1187,33 @@ const LEGACY_MODES = [
   { id: "DIRECT_NURTURE", title: "模式8：养号视频 · 现成剧本直出", desc: "", needVideo: false, needProd: false, isDirectScript: true },
 ];
 
-const MODE_BADGE_MAP = {
+const MODE_BADGE_MAP_SIMPLE = {
+  M1: "M1·带货复刻",
+  M5: "M2·带货原创",
+  M7: "M3·养号复刻",
+  DIRECT_NURTURE: "M4·养号直出",
+  DIRECT_ECOM: "带货·剧本直出",
+  M2: "M2",
+  M3: "M3",
+  M4: "M4",
+  M6: "M6",
+};
+
+const MODE_BADGE_MAP_LEGACY = {
   M1: "M1·同品复刻",
   DIRECT_ECOM: "带货·剧本直出",
-  DIRECT_NURTURE: "养号·剧本直出",
+  DIRECT_NURTURE: "M8·养号直出",
   M5: "M5·深度原创",
   M2: "M2",
   M3: "M3",
   M4: "M4",
   M6: "M6",
-  M7: "M7",
+  M7: "M7·纯养号",
 };
 
 function formatModeShortTag(m) {
-  return MODE_BADGE_MAP[m] || m || "M1";
+  const map = uiEdition === "v2_simple" ? MODE_BADGE_MAP_SIMPLE : MODE_BADGE_MAP_LEGACY;
+  return map[m] || m || "M1";
 }
 
 function canUseLegacyUi() {
@@ -2965,17 +2978,32 @@ async function refreshJobs() {
     );
     return;
   }
-  const formatMonitorModeCode = m => ({
-    M1: "M1",
-    M2: "M2",
-    M3: "M3",
-    M4: "M4",
-    M5: "M5",
-    M6: "M6",
-    M7: "M7",
-    DIRECT_NURTURE: "M4",
-    DIRECT_ECOM: "带货直出",
-  }[m] || m || "M1");
+  const formatMonitorModeCode = m => {
+    if (uiEdition === "v2_simple") {
+      return ({
+        M1: "M1",
+        M5: "M2",
+        M7: "M3",
+        DIRECT_NURTURE: "M4",
+        DIRECT_ECOM: "带货直出",
+        M2: "M2",
+        M3: "M3",
+        M4: "M4",
+        M6: "M6",
+      }[m] || m || "M1");
+    }
+    return ({
+      M1: "M1",
+      M2: "M2",
+      M3: "M3",
+      M4: "M4",
+      M5: "M5",
+      M6: "M6",
+      M7: "M7",
+      DIRECT_NURTURE: "M8",
+      DIRECT_ECOM: "带货直出",
+    }[m] || m || "M1");
+  };
 
   const formatMonitorCardTitle = j => {
     const modeCode = formatMonitorModeCode(j.mode);
