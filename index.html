@@ -1661,11 +1661,16 @@ function selectApiProvider(prov, persistRemote = true) {
   const inp = document.getElementById("userLinjingKey");
   if (inp) {
     inp.value = selectedApiProvider === "lec" ? cachedLecKeyVal : cachedLjKeyVal;
+    inp.placeholder = selectedApiProvider === "lec" ? "粘贴 LEC 的 sk-... 密钥" : "粘贴林境的 sk-... 密钥";
   }
   currentUserHasServerKey = selectedApiProvider === "lec"
     ? Boolean(cachedLecKeyVal || serverHasLecMasterKey)
     : Boolean(cachedLjKeyVal || serverHasLjMasterKey || (currentUser && currentUser.role === "admin"));
   syncLinjingKeyFieldVisibility(currentUserHasServerKey);
+  if (persistRemote && !currentUserHasServerKey && inp) {
+    inp.focus();
+    showToast(selectedApiProvider === "lec" ? "已切换至 LEC 直连，请先填入您的 LEC API Key" : "已切换至林境通道，请先填入您的林境 API Key", "gold", 3500);
+  }
   if (allowProv && persistRemote) {
     api("/api/me/linjing-key", { method: "POST", json: { api_provider: selectedApiProvider } }).catch(() => {});
   }
@@ -2744,10 +2749,10 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
   const rawInputKey = document.getElementById("userLinjingKey").value.trim();
   const userLjKey = isLecMode ? cachedLjKeyVal : rawInputKey;
   const userLecKey = isLecMode ? rawInputKey : cachedLecKeyVal;
-  if (!rawInputKey && !currentUserHasServerKey && (!currentUser || currentUser.role !== "admin")) {
+  if (!rawInputKey && !currentUserHasServerKey) {
     syncLinjingKeyFieldVisibility(false);
     document.getElementById("userLinjingKey")?.focus();
-    return showToast("请先填入林境 API Key (sk-...)", "red");
+    return showToast(isLecMode ? "请先填入您的 LEC API Key (sk-...)" : "请先填入您的林境 API Key (sk-...)", "red");
   }
   if (rawInputKey) {
     if (isLecMode) {
