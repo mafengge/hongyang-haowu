@@ -2826,7 +2826,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         extra_notes: mergedNotes,
         bgm_mode: selectedBgmMode,
         selected_songs: selectedBgmMode === "auto" ? selectedSongs : [],
-        skin_id: isAlienScience ? "clean_no_badge" : (document.getElementById("adminSkinSelect")?.value || ""),
+        skin_id: isAlienScience ? "alien_cinema_clean" : (document.getElementById("adminSkinSelect")?.value || ""),
         advisory_ui: true,
         ignore_compliance_risk: ignoreComplianceRisk,
       }
