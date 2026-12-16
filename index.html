@@ -337,11 +337,11 @@
           <div class="field hidden" id="apiProviderWrap">
             <label>⚡ 接口通道</label>
             <div class="aspect-grid">
-              <div class="aspect-btn active" id="provLinjingBtn" onclick="selectApiProvider('linjing')">
-                🌲 林境通道
-              </div>
-              <div class="aspect-btn" id="provLecBtn" onclick="selectApiProvider('lec')">
+              <div class="aspect-btn active" id="provLecBtn" onclick="selectApiProvider('lec')">
                 🚀 LEC 直连
+              </div>
+              <div class="aspect-btn" id="provLinjingBtn" onclick="selectApiProvider('linjing')">
+                🌲 林境通道
               </div>
             </div>
           </div>
@@ -452,6 +452,25 @@
                   <div id="prodImgPills"></div>
                 </div>
                 <input type="file" id="prodImgInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files,'product_image')" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 模式5：外星人科普专属 -->
+          <div id="alienScienceWrap" class="hidden m7-ctrl-box">
+            <div class="m7-grid-2" style="margin-top:0;">
+              <div>
+                <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">🛸 外星导师形象（跨集锁脸锁声）</label>
+                <select id="alienCastStyleSel" style="width:100%;padding:7px 8px;font-size:12.5px;">
+                  <option value="auto">🔒 本账号默认专属双人（自动锁定）</option>
+                  <option value="purple_robe">🟣 紫肤尖耳高维长袍风</option>
+                  <option value="silver_scifi">⚪ 银灰无眉科幻观测员风</option>
+                  <option value="obsidian_highdim">⚫ 黑曜石液态金属高维风</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">🖼️ 封面大字标题（选填，不填自动提炼）</label>
+                <input type="text" id="alienCoverTitleInput" placeholder="如：怀个孕等于闯七关｜子宫从5ml撑到5000ml" style="font-size:12.5px;padding:7px 10px;" />
               </div>
             </div>
           </div>
@@ -805,18 +824,23 @@
           <!-- 成片预览与下载区 -->
           <div id="deliverablesArea" class="hidden" style="background:var(--panel2); border:1px solid var(--green); border-radius:12px; padding:18px; margin:14px 0;">
             <video id="previewPlayer" controls style="width:100%; max-height:460px; background:#000; border-radius:10px; margin-bottom:14px;"></video>
-            <div id="coverPreviewRow" class="hidden" style="display:grid;grid-template-columns:1.33fr 0.75fr;gap:12px;max-width:720px;margin-bottom:14px;align-items:end;">
+            <div id="coverPreviewRow" class="hidden" style="display:grid;grid-template-columns:1.33fr 0.75fr;gap:12px;max-width:760px;margin-bottom:10px;align-items:end;">
               <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px;text-align:center;">
-                <img id="cov43Img" style="width:100%;border-radius:7px;cursor:pointer;display:block;" onclick="openAssetModal('image', this.src, '4:3 横版封面海报')" />
-                <div style="font-size:11.5px;color:var(--gold);margin-top:5px;font-weight:700;">🎬 4:3 横版海报</div>
+                <img id="cov43Img" style="width:100%;border-radius:7px;cursor:pointer;display:block;" onclick="openAssetModal('image', this.src, document.getElementById('covWideLabel')?.textContent || '横版封面海报')" />
+                <div id="covWideLabel" style="font-size:11.5px;color:var(--gold);margin-top:5px;font-weight:700;">🎬 4:3 横版海报</div>
               </div>
               <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:7px;text-align:center;">
                 <img id="cov34Img" style="width:100%;border-radius:7px;cursor:pointer;display:block;" onclick="openAssetModal('image', this.src, '3:4 竖版主页海报')" />
                 <div style="font-size:11.5px;color:var(--gold);margin-top:5px;font-weight:700;">🎞️ 3:4 竖版海报</div>
               </div>
             </div>
+            <div id="coverRerenderBar" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:760px;margin-bottom:12px;">
+              <input type="text" id="coverTitleEditInput" placeholder="修改封面大字（主标题｜副标题）" style="flex:1;min-width:220px;padding:7px 10px;font-size:12.5px;" />
+              <button type="button" id="rerenderCoverBtn" class="btn btn-outline" style="padding:7px 12px;font-size:12.5px;border-color:rgba(232,190,112,.6);color:var(--gold);white-space:nowrap;" onclick="rerenderJobCover()">🎨 1秒重渲封面</button>
+            </div>
             <div style="display:flex; flex-wrap:wrap; gap:10px;">
               <a id="dlMasterBtn" class="btn btn-green" target="_blank" onclick="onMasterVideoDownloadClick(activeJobId)">⬇️ 下载母带成片 (.mp4)</a>
+              <a id="dlCov169Btn" class="btn btn-outline hidden" target="_blank">🖼️ 下载 16:9 封面 (.jpg)</a>
               <a id="dlCov43Btn" class="btn btn-outline" target="_blank">🖼️ 下载 4:3 封面 (.jpg)</a>
               <a id="dlCov34Btn" class="btn btn-outline" target="_blank">🖼️ 下载 3:4 封面 (.jpg)</a>
             </div>
@@ -892,6 +916,7 @@
             <option value="M1">M1 同品复刻扩写</option>
             <option value="M5">带货·深度原创 (M5)</option>
             <option value="DIRECT_NURTURE">养号·剧本直出</option>
+            <option value="ALIEN_SCIENCE">模式5·外星人科普</option>
             <option value="DIRECT_ECOM">带货·剧本直出</option>
             <option value="M2">M2 跨品框架嫁接</option>
             <option value="M3">M3 混剪转纯AI剧</option>
@@ -1189,6 +1214,14 @@ const SIMPLE_MODES = [
     needProd: false,
     isDirectScript: true,
   },
+  {
+    id: "ALIEN_SCIENCE",
+    title: "模式5：外星人科普",
+    desc: "",
+    needVideo: false,
+    needProd: false,
+    isDirectScript: true,
+  },
 ];
 
 const LEGACY_MODES = [
@@ -1200,6 +1233,7 @@ const LEGACY_MODES = [
   { id: "M6", title: "模式6：外部对标视频风格蒸馏", desc: "", needVideo: true, needProd: true },
   { id: "M7", title: "模式7：纯养号剧情短片", desc: "", needVideo: true, needProd: false },
   { id: "DIRECT_NURTURE", title: "模式8：养号视频 · 现成剧本直出", desc: "", needVideo: false, needProd: false, isDirectScript: true },
+  { id: "ALIEN_SCIENCE", title: "模式9：外星人科普", desc: "", needVideo: false, needProd: false, isDirectScript: true },
 ];
 
 const MODE_BADGE_MAP_SIMPLE = {
@@ -1207,6 +1241,7 @@ const MODE_BADGE_MAP_SIMPLE = {
   M5: "M2·带货原创",
   M7: "M3·养号复刻",
   DIRECT_NURTURE: "M4·养号直出",
+  ALIEN_SCIENCE: "M5·外星人科普",
   DIRECT_ECOM: "带货·剧本直出",
   M2: "M2",
   M3: "M3",
@@ -1218,6 +1253,7 @@ const MODE_BADGE_MAP_LEGACY = {
   M1: "M1·同品复刻",
   DIRECT_ECOM: "带货·剧本直出",
   DIRECT_NURTURE: "M8·养号直出",
+  ALIEN_SCIENCE: "M9·外星人科普",
   M5: "M5·深度原创",
   M2: "M2",
   M3: "M3",
@@ -1260,7 +1296,7 @@ let selectedAspect = "auto"; // 模式1与模式4默认自动跟随原片真实�
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
 let selectedImageEngine = localStorage.getItem("hy_image_engine_v3") === "nano_banana" ? "nano_banana" : "image_2_5";
-let selectedApiProvider = localStorage.getItem("hy_api_provider_v1") === "lec" ? "lec" : "linjing";
+let selectedApiProvider = localStorage.getItem("hy_api_provider_v1") === "linjing" ? "linjing" : "lec";
 let cachedLjKeyVal = "";
 let cachedLecKeyVal = "";
 let serverHasLjMasterKey = false;
@@ -1789,7 +1825,8 @@ function renderModeGrid() {
   const isM1 = selectedMode === "M1";
   const isDirectEcom = selectedMode === "DIRECT_ECOM";
   const isDirectNurture = selectedMode === "DIRECT_NURTURE";
-  const isDirectAny = isDirectEcom || isDirectNurture;
+  const isAlienScience = selectedMode === "ALIEN_SCIENCE";
+  const isDirectAny = isDirectEcom || isDirectNurture || isAlienScience;
   const isM7 = selectedMode === "M7";
   if (uiEdition === "v2_simple" && isM7 && nurtureSubtype !== "universal_clone") {
     nurtureSubtype = "universal_clone";
@@ -1798,7 +1835,9 @@ function renderModeGrid() {
   const isM5 = selectedMode === "M5";
   const isM4 = selectedMode === "M4";
   syncAspectOptionsForMode();
-  document.getElementById("ecommerceSection").classList.toggle("hidden", isM7 || isDirectNurture);
+  document.getElementById("ecommerceSection").classList.toggle("hidden", isM7 || isDirectNurture || isAlienScience);
+  const alienWrap = document.getElementById("alienScienceWrap");
+  if (alienWrap) alienWrap.classList.toggle("hidden", !isAlienScience);
   const specWrap = document.getElementById("prodSpecFieldWrap");
   if (specWrap) specWrap.classList.remove("hidden");
   document.getElementById("nurtureSection").classList.toggle("hidden", !isM7);
@@ -1817,9 +1856,9 @@ function renderModeGrid() {
     directSec.classList.toggle("hidden", !isDirectAny);
     const dLbl = document.getElementById("directScriptLabel");
     if (dLbl) {
-      dLbl.textContent = isDirectNurture
-        ? "③ 粘贴最终版养号剧本"
-        : "④ 粘贴最终版带货剧本";
+      dLbl.textContent = isAlienScience
+        ? "③ 粘贴最终版外星人科普剧本"
+        : (isDirectNurture ? "③ 粘贴最终版养号剧本" : "④ 粘贴最终版带货剧本");
     }
   }
   const noteWrap = document.getElementById("initCreativeNoteWrap");
@@ -2076,6 +2115,8 @@ function updateSubmitBtnLabel() {
     btn.textContent = "🚀 第一步：解析参考视频并生成复刻剧本";
   } else if (selectedMode === "DIRECT_ECOM") {
     btn.textContent = "🚀 一键直出带货成片";
+  } else if (selectedMode === "ALIEN_SCIENCE") {
+    btn.textContent = "🛸 一键直出外星科普成片";
   } else if (selectedMode === "DIRECT_NURTURE") {
     btn.textContent = "🚀 一键直出养号成片";
   } else if (selectedMode === "M5") {
@@ -2423,6 +2464,8 @@ function selectMode(id) {
     clearDraftForm();
     if (id === "M1") {
       selectAspect("auto");
+    } else if (id === "ALIEN_SCIENCE") {
+      selectAspect("16:9");
     } else if (id === "M7" && uiEdition === "v2_simple") {
       nurtureSubtype = "universal_clone";
       selectAspect("auto");
@@ -2580,7 +2623,8 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
   if (!selectedAspect) selectedAspect = "4:3";
   const isDirectEcom = selectedMode === "DIRECT_ECOM";
   const isDirectNurture = selectedMode === "DIRECT_NURTURE";
-  const isDirectAny = isDirectEcom || isDirectNurture;
+  const isAlienScience = selectedMode === "ALIEN_SCIENCE";
+  const isDirectAny = isDirectEcom || isDirectNurture || isAlienScience;
   const isM7 = selectedMode === "M7";
   const isNurtureAny = isM7 || isDirectNurture;
   const isM4 = selectedMode === "M4";
@@ -2754,7 +2798,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     const subRes = await api(`/api/jobs/${jid}/submit-brief`, {
       method: "POST",
       json: {
-        api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "linjing",
+        api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "lec",
         user_linjing_key: userLjKey,
         ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
         mode: selectedMode,
@@ -2763,14 +2807,16 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         product_link: prodLink,
         product_name: prodName,
         product_spec: prodSpec,
-        nurture_subtype: nurtureSubtype,
+        nurture_subtype: isAlienScience ? "alien_scifi" : nurtureSubtype,
+        alien_cast_style: isAlienScience ? (document.getElementById("alienCastStyleSel")?.value || "auto") : "auto",
+        cover_title_override: isAlienScience ? (document.getElementById("alienCoverTitleInput")?.value.trim() || "") : "",
         source_link: sourceLink,
         visual_style: isDirectAny ? "vintage_live" : ((isM7 || isM4) ? visualStyle : "vintage_live"),
         light_os_mode: useLightOs,
         m7_archetype: "AUTO",
         m7_duration_tier: document.getElementById("m7DurationTierSel")?.value || "standard",
         benchmark_adapt_mode: document.getElementById("m7BenchmarkAdaptSel")?.value || "skin_swap",
-        poster_style: document.getElementById("m7PosterStyleSel")?.value || "cinema_default",
+        poster_style: isAlienScience ? "alien_scifi_epic" : (document.getElementById("m7PosterStyleSel")?.value || "cinema_default"),
         clone_visual_style: document.getElementById("m7CloneStyleSel")?.value || "auto_follow",
         clone_bgm_mode: selectedBgmMode === "force_none" ? "no_bgm" : (selectedBgmMode === "auto" ? "library_match" : "source_bgm"),
         clone_pacing_override: document.getElementById("m7ClonePacingSel")?.value || "auto_follow",
@@ -2780,7 +2826,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         extra_notes: mergedNotes,
         bgm_mode: selectedBgmMode,
         selected_songs: selectedBgmMode === "auto" ? selectedSongs : [],
-        skin_id: document.getElementById("adminSkinSelect")?.value || "",
+        skin_id: isAlienScience ? "clean_no_badge" : (document.getElementById("adminSkinSelect")?.value || ""),
         advisory_ui: true,
         ignore_compliance_risk: ignoreComplianceRisk,
       }
@@ -3533,7 +3579,7 @@ async function loadJobDetail(jid) {
   document.getElementById("jobDetailCard").classList.remove("hidden");
 
   document.getElementById("detailTitle").textContent = `[${formatModeShortTag(j.mode)} · ${j.aspect_ratio}] ${j.product_name || j.job_id}`;
-  const isDirectJob = j.mode === "DIRECT_ECOM" || j.mode === "DIRECT_NURTURE";
+  const isDirectJob = j.mode === "DIRECT_ECOM" || j.mode === "DIRECT_NURTURE" || j.mode === "ALIEN_SCIENCE";
   const regenBtn = document.getElementById("regenFreshScriptBtn");
   if (regenBtn) regenBtn.classList.toggle("hidden", isDirectJob);
   const revBox = document.getElementById("aiReviseBoxWrap");
@@ -3625,7 +3671,7 @@ async function loadJobDetail(jid) {
   // 商品抠图缩略条（签名防抖：仅在抠图状态真实变更时重绘，根除轮询每2.5秒销毁重建 <img> 导致的画面闪跳）
   const cutBar = document.getElementById("detailCutoutBar");
   if (cutBar) {
-    if (j.has_product_cutout && j.mode !== "M7" && j.mode !== "DIRECT_NURTURE") {
+    if (j.has_product_cutout && j.mode !== "M7" && j.mode !== "DIRECT_NURTURE" && j.mode !== "ALIEN_SCIENCE") {
       const pGal = Array.isArray(j.product_gallery) && j.product_gallery.length
         ? j.product_gallery
         : [{ id: "p1", preview_cutout: `/api/jobs/${j.job_id}/preview/cutout` }];
@@ -3737,26 +3783,72 @@ async function loadJobDetail(jid) {
     const masterUrl = apiUrl(j.deliverables.master_mp4) + qTok;
     if (!player.src.includes(j.job_id)) player.src = masterUrl;
     document.getElementById("dlMasterBtn").href = masterUrl + "&dl=1";
-    document.getElementById("dlCov43Btn").href = apiUrl(j.deliverables.cover_4x3) + qTok + "&dl=1";
+    const hasCov169 = Boolean(j.deliverables.cover_16x9);
+    const dl169 = document.getElementById("dlCov169Btn");
+    if (dl169) {
+      dl169.classList.toggle("hidden", !hasCov169);
+      if (hasCov169) dl169.href = apiUrl(j.deliverables.cover_16x9) + qTok + "&dl=1";
+    }
+    const dl43 = document.getElementById("dlCov43Btn");
+    if (dl43) {
+      dl43.classList.toggle("hidden", !j.deliverables.cover_4x3);
+      if (j.deliverables.cover_4x3) dl43.href = apiUrl(j.deliverables.cover_4x3) + qTok + "&dl=1";
+    }
     document.getElementById("dlCov34Btn").href = apiUrl(j.deliverables.cover_3x4) + qTok + "&dl=1";
     const covRow = document.getElementById("coverPreviewRow");
-    if (covRow && j.deliverables.cover_4x3) {
+    const covWideSrc = j.deliverables.cover_16x9 || j.deliverables.cover_4x3;
+    const covWideLbl = document.getElementById("covWideLabel");
+    if (covWideLbl) covWideLbl.textContent = hasCov169 ? "🎬 16:9 横版封面" : "🎬 4:3 横版海报";
+    if (covRow && covWideSrc) {
       const bust = `&v=${encodeURIComponent(`${j.completed_at || j.job_id}_${coverBustEpoch}`)}`;
-      const next43 = apiUrl(j.deliverables.cover_4x3) + qTok + bust;
-      const next34 = apiUrl(j.deliverables.cover_3x4 || j.deliverables.cover_4x3) + qTok + bust;
+      const nextWide = apiUrl(covWideSrc) + qTok + bust;
+      const next34 = apiUrl(j.deliverables.cover_3x4 || covWideSrc) + qTok + bust;
       const cov43El = document.getElementById("cov43Img");
       const cov34El = document.getElementById("cov34Img");
-      if (cov43El && cov43El.dataset.boundSrc !== next43) {
-        cov43El.dataset.boundSrc = next43;
-        cov43El.src = next43;
+      if (cov43El && cov43El.dataset.boundSrc !== nextWide) {
+        cov43El.dataset.boundSrc = nextWide;
+        cov43El.src = nextWide;
       }
       if (cov34El && cov34El.dataset.boundSrc !== next34) {
         cov34El.dataset.boundSrc = next34;
         cov34El.src = next34;
       }
       covRow.classList.remove("hidden");
+      const rerBar = document.getElementById("coverRerenderBar");
+      const titleInp = document.getElementById("coverTitleEditInput");
+      if (rerBar) rerBar.classList.remove("hidden");
+      if (titleInp && titleInp.dataset.boundJob !== j.job_id) {
+        titleInp.dataset.boundJob = j.job_id;
+        titleInp.value = j.cover_title || "";
+      }
     }
     renderPublishCopyPacks(j.publish_copy_packs || [], j.job_id);
+  }
+}
+
+async function rerenderJobCover() {
+  if (!activeJobId) return;
+  const inp = document.getElementById("coverTitleEditInput");
+  const btn = document.getElementById("rerenderCoverBtn");
+  const newTitle = (inp?.value || "").trim();
+  if (!newTitle) return showToast("请输入封面大字标题（可用｜分隔主副标题）", "red");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ 重渲中…"; }
+  try {
+    const r = await api(`/api/jobs/${activeJobId}/rerender-cover`, {
+      method: "POST",
+      json: { cover_title: newTitle },
+    });
+    if (r && r.ok) {
+      coverBustEpoch += 1;
+      await loadJobDetail(activeJobId);
+      showToast("✅ 封面大字已 1 秒重渲染完成！", "green", 3200);
+    } else {
+      showToast(r?.error || "封面重渲染失败", "red");
+    }
+  } catch (e) {
+    showToast("封面重渲染失败：" + e.message, "red");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🎨 1秒重渲封面"; }
   }
 }
 
