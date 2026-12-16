@@ -2258,14 +2258,11 @@ function renderDraftProductGallery(galleryList, focusId = "") {
   if (strip) {
     strip.innerHTML = draftProductGallery.map((it, idx) => {
       const thumbSrc = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), qTok);
-      const hasFace = Boolean(it.face_risk && it.face_risk.has_face);
-      const wasCleaned = Boolean(it.face_risk && it.face_risk.face_cleaned && !it.face_risk.has_face);
-      const baseLbl = idx === 0 ? "图1★主图" : (idx === 1 ? "图2·细节" : `图${idx + 1}`);
-      const lbl = hasFace ? `${baseLbl}·🚨人像` : (wasCleaned ? `${baseLbl}·🛡️已净` : baseLbl);
+      const lbl = idx === 0 ? "图1★主图" : (idx === 1 ? "图2·细节" : `图${idx + 1}`);
       return `
-        <div class="cutout-thumb-item ${idx === selectedGalleryIdx ? "active" : ""}" style="${hasFace ? "border-color:var(--red);" : ""}" onclick="selectGalleryThumb(${idx})">
+        <div class="cutout-thumb-item ${idx === selectedGalleryIdx ? "active" : ""}" onclick="selectGalleryThumb(${idx})">
           <img class="checker-bg" src="${thumbSrc}" alt="${lbl}" />
-          <div class="ct-lbl" style="${hasFace ? "color:#ff9c9c;" : ""}">${lbl}</div>
+          <div class="ct-lbl">${lbl}</div>
         </div>
       `;
     }).join("");
@@ -2286,34 +2283,8 @@ function renderDraftProductGallery(galleryList, focusId = "") {
 
   const faceBox = document.getElementById("draftFaceRiskBox");
   if (faceBox) {
-    const riskyItems = draftProductGallery.filter(x => x.face_risk && x.face_risk.has_face);
-    const cleanedItems = draftProductGallery.filter(x => x.face_risk && x.face_risk.face_cleaned && !x.face_risk.has_face);
-    if (riskyItems.length > 0) {
-      const totalFaces = riskyItems.reduce((s, x) => s + Number(x.face_risk?.face_count || 1), 0);
-      faceBox.style.background = "rgba(255,92,92,.13)";
-      faceBox.style.borderColor = "rgba(255,92,92,.68)";
-      faceBox.innerHTML = `
-        <div style="color:#ffb3b3;font-weight:700;margin-bottom:6px;">
-          🚨 明星/真人肖像排雷预警：检测到 ${riskyItems.length} 张商品图印有 ${totalFaces} 处真人/明星人脸！
-        </div>
-        <div style="color:#f5d6d6;font-size:11.5px;margin-bottom:8px;">
-          带明星代言人头像的商品图直接喂给视频模型极易触发肖像风控拒单，或上线后被判定明星肖像侵权封号/限流1个月。
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-gold" style="padding:5px 12px;font-size:12px;" onclick="cleanDraftProductFaces('')">🛡️ 一键无痕擦除全部商品图人脸（保留包装外观）</button>
-          ${cur.face_risk?.has_face ? `<button type="button" class="btn btn-outline" style="padding:5px 10px;font-size:11.5px;color:#ffd2d2;border-color:rgba(255,140,140,.5);" onclick="manageDraftProductImg('delete', '${cur.id}')">🗑️ 直接换一张纯净图</button>` : ""}
-        </div>
-      `;
-      faceBox.classList.remove("hidden");
-    } else if (cleanedItems.length > 0) {
-      faceBox.style.background = "rgba(56,201,118,.10)";
-      faceBox.style.borderColor = "rgba(56,201,118,.48)";
-      faceBox.innerHTML = `<div style="color:var(--green);font-weight:700;">🛡️ 明星/真人肖像排雷已净化通过：已无痕消除商品图人像并保留完整包装轮廓，可安全用于生图生视频！</div>`;
-      faceBox.classList.remove("hidden");
-    } else {
-      faceBox.classList.add("hidden");
-      faceBox.innerHTML = "";
-    }
+    faceBox.classList.add("hidden");
+    faceBox.innerHTML = "";
   }
 
   if (pillBox && !cutoutBusyCount) {
@@ -2736,12 +2707,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     }
   }
 
-  if (!isNurtureAny && draftProductGallery.some(x => x.face_risk && x.face_risk.has_face)) {
-    const doAutoClean = window.confirm("⚠️ 肖像排雷提醒：当前上传的商品图上检测到印有真人/明星人脸尚未擦除（易导致视频模型拒单或平台明星肖像封号1个月）！\n\n点击【确定】立即自动无痕擦除商品图人脸并继续生成（推荐）；\n点击【取消】返回手动更换纯净商品图。");
-    if (!doAutoClean) return;
-    const cleanedOk = await cleanDraftProductFaces("");
-    if (!cleanedOk) return;
-  }
+  // 上传的商品图含明星/真人头像可直接使用，不弹窗拦截或强制擦除
 
   if (selectedBgmMode === "custom_upload" && !uploadedCustomBgmFile) {
     return showToast("您已选中『📤 手动上传自定义 BGM』，请先点击上传框选择一个音频或视频文件（或切回『🔇 默认无 BGM』）！", "gold", 4500);
@@ -3670,22 +3636,14 @@ async function loadJobDetail(jid) {
         lastCutoutSignature = curCutoutSig;
         const wrap = document.getElementById("detailCutoutThumbsWrap");
         const titleEl = document.getElementById("detailCutoutTitle");
-        const riskyDetail = pGal.filter(x => x.face_risk && x.face_risk.has_face);
         if (titleEl) {
-          if (riskyDetail.length > 0) {
-            titleEl.style.color = "#ff9c9c";
-            titleEl.innerHTML = `🚨 商品图含人脸 <button type="button" class="btn btn-gold" style="padding:2px 9px;font-size:11.5px;margin-left:6px;" onclick="cleanActiveJobProductFaces('${j.job_id}')">🛡️ 一键擦除</button>`;
-          } else {
-            titleEl.innerHTML = "";
-          }
+          titleEl.innerHTML = "";
         }
         if (wrap) {
           wrap.innerHTML = pGal.map((it, idx) => {
-            const hasF = Boolean(it.face_risk && it.face_risk.has_face);
-            const cleanedF = Boolean(it.face_risk && it.face_risk.face_cleaned);
-            const bust = `token=${encodeURIComponent(token)}&cv=${encodeURIComponent(`${it.id || idx}_${hasF ? 1 : 0}_${cleanedF ? 1 : 0}_${cutoutCleanVersion}`)}`;
+            const bust = `token=${encodeURIComponent(token)}&cv=${encodeURIComponent(`${it.id || idx}_${cutoutCleanVersion}`)}`;
             const u = appendUrlParams(apiUrl(it.preview_cutout || it.preview_raw), bust);
-            return `<img src="${u}" class="checker-bg" style="width:48px;height:48px;object-fit:contain;border-radius:7px;border:1.5px solid ${hasF ? "var(--red)" : (idx === 0 ? "var(--gold)" : "var(--border)")};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品抠图 #${idx + 1}')" />`;
+            return `<img src="${u}" class="checker-bg" style="width:48px;height:48px;object-fit:contain;border-radius:7px;border:1.5px solid ${idx === 0 ? "var(--gold)" : "var(--border)"};cursor:pointer;" onclick="openAssetModal('image', '${u}', '商品抠图 #${idx + 1}')" />`;
           }).join("");
         }
       }
@@ -4065,12 +4023,6 @@ async function startFullProduction() {
         await loadJobDetail(activeJobId);
         return;
       }
-    }
-    if (saveRes.job && saveRes.job.mode !== "M7" && Array.isArray(saveRes.job.product_gallery) && saveRes.job.product_gallery.some(x => x.face_risk && x.face_risk.has_face)) {
-      const okClean = window.confirm("⚠️ 肖像排雷提醒：本单商品图检测到印有真人/明星人脸尚未净化！\n\n点击【确定】立即无痕擦除商品图人像后再启动生图生视频（推荐）；\n点击【取消】暂停操作。");
-      if (!okClean) return;
-      const cOk = await cleanActiveJobProductFaces(activeJobId);
-      if (!cOk) return;
     }
     await api(`/api/jobs/${activeJobId}/start-production`, { method: "POST", json: {} });
     showToast("已通过合规门禁，全自动生图/锁音色生视频/1080p母带精剪正式开跑！", "green");
