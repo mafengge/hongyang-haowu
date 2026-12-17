@@ -1698,6 +1698,20 @@ function canUserSelectApiProvider(u) {
   return Boolean(u && u.can_select_api_provider === true);
 }
 
+function buildActiveProviderPayload() {
+  const allowProv = canUserSelectApiProvider(currentUser);
+  const prov = allowProv ? selectedApiProvider : "lec";
+  const isLecMode = prov === "lec";
+  const rawInputKey = document.getElementById("userLinjingKey")?.value.trim() || "";
+  const activeLecKey = isLecMode ? (rawInputKey || cachedLecKeyVal || "") : "";
+  const activeLjKey = isLecMode ? "" : (rawInputKey || cachedLjKeyVal || "");
+  return {
+    api_provider: prov,
+    user_linjing_key: activeLjKey,
+    ...(isLecMode && activeLecKey ? { user_lec_key: activeLecKey } : {}),
+  };
+}
+
 function selectApiProvider(prov, persistRemote = true) {
   const allowProv = canUserSelectApiProvider(currentUser);
   selectedApiProvider = (allowProv && prov === "lec") ? "lec" : "linjing";
@@ -2830,7 +2844,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
       method: "POST",
       json: {
         api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "lec",
-        user_linjing_key: userLjKey,
+        user_linjing_key: isLecMode ? "" : userLjKey,
         ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
         mode: selectedMode,
         aspect_ratio: selectedAspect,
@@ -3278,7 +3292,7 @@ function renderHistoryTable() {
 }
 
 async function quickResumeFromHist(jid) {
-  await api(`/api/jobs/${jid}/retry`, { method: "POST", json: {} });
+  await api(`/api/jobs/${jid}/retry`, { method: "POST", json: buildActiveProviderPayload() });
   closeHistoryModal();
   await refreshJobs();
   await loadJobDetail(jid);
@@ -3572,7 +3586,7 @@ async function triggerSingleAssetRedo() {
   try {
     await api(`/api/jobs/${jobId}/redo-asset`, {
       method: "POST",
-      json: { kind, target, remaster: kind === "strip" || /海报/.test(target) },
+      json: { kind, target, remaster: kind === "strip" || /海报/.test(target), ...buildActiveProviderPayload() },
     });
     closeAssetModal();
     lastAssetSignature = "";
@@ -3968,10 +3982,17 @@ async function regeneratePublishCopyPacks() {
   const oldTxt = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "⏳ 正在创作3套合规文案…"; }
   try {
-    const userLjKey = document.getElementById("userLinjingKey")?.value.trim() || "";
+    const isLecMode = canUserSelectApiProvider(currentUser) && selectedApiProvider === "lec";
+    const rawInputKey = document.getElementById("userLinjingKey")?.value.trim() || "";
+    const userLjKey = isLecMode ? "" : (rawInputKey || cachedLjKeyVal || "");
+    const userLecKey = isLecMode ? (rawInputKey || cachedLecKeyVal || "") : "";
     const r = await api(`/api/jobs/${activeJobId}/regenerate-publish-copy`, {
       method: "POST",
-      json: { user_linjing_key: userLjKey },
+      json: {
+        api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "lec",
+        user_linjing_key: userLjKey,
+        ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
+      },
     });
     if (Array.isArray(r.publish_copy_packs) && r.publish_copy_packs.length) {
       lastRenderedCopySig = "";
@@ -4103,7 +4124,7 @@ async function askAiRevise() {
     return;
   }
   lastLoadedScriptJob = "";
-  await api(`/api/jobs/${activeJobId}/revise-script`, { method: "POST", json: { revision_note: note, force_fresh: false } });
+  await api(`/api/jobs/${activeJobId}/revise-script`, { method: "POST", json: { revision_note: note, force_fresh: false, ...buildActiveProviderPayload() } });
   document.getElementById("reviseInput").value = "";
   showToast("已发送改稿意见，中央大脑正在按你的要求精准重磨剧本…", "green");
   await loadJobDetail(activeJobId);
@@ -4115,7 +4136,7 @@ async function askAiRegenerateFresh() {
   lastLoadedScriptJob = "";
   await api(`/api/jobs/${activeJobId}/revise-script`, {
     method: "POST",
-    json: { revision_note: optHint, force_fresh: true },
+    json: { revision_note: optHint, force_fresh: true, ...buildActiveProviderPayload() },
   });
   document.getElementById("reviseInput").value = "";
   showToast("🎲 已触发推翻重来！正在换一套全新故事冲突与角色设定从零重生成…", "green");
@@ -4148,7 +4169,7 @@ async function startFullProduction() {
         return;
       }
     }
-    await api(`/api/jobs/${activeJobId}/start-production`, { method: "POST", json: {} });
+    await api(`/api/jobs/${activeJobId}/start-production`, { method: "POST", json: buildActiveProviderPayload() });
     showToast("已通过合规门禁，全自动生图/锁音色生视频/1080p母带精剪正式开跑！", "green");
     await loadJobDetail(activeJobId);
   } catch (e) {
@@ -4161,7 +4182,7 @@ async function startFullProduction() {
 async function retryJob() {
   if (!activeJobId) return;
   try {
-    await api(`/api/jobs/${activeJobId}/retry`, { method: "POST", json: {} });
+    await api(`/api/jobs/${activeJobId}/retry`, { method: "POST", json: buildActiveProviderPayload() });
     await loadJobDetail(activeJobId);
   } catch (e) {
     showToast(e.message, "red", 5200);
