@@ -372,9 +372,12 @@
           <!-- 资产图生图大模型选择 -->
           <div class="field hidden" id="imgEngineWrap">
             <label>🖼️ 资产图生图模型</label>
-            <div class="aspect-grid">
+            <div class="aspect-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
               <div class="aspect-btn active" id="engImg25Btn" onclick="selectImageEngine('image_2_5')">
-                📸 Image 2.5 超写实版
+                📸 Image 2.5
+              </div>
+              <div class="aspect-btn" id="engSeedreamBtn" onclick="selectImageEngine('seedream_5')">
+                ✨ Seedream 5.0 Pro
               </div>
               <div class="aspect-btn" id="engNanoBtn" onclick="selectImageEngine('nano_banana')">
                 🍌 Nano Banana 3
@@ -913,16 +916,16 @@
           <input type="text" id="histSearchInput" placeholder="🔍 搜索商品/主题名称、任务号、工位号..." style="max-width:300px;padding:8px 12px;font-size:13px;" oninput="renderHistoryTable()" />
           <select id="histModeFilter" style="width:170px;padding:8px 10px;font-size:13px;" onchange="renderHistoryTable()">
             <option value="ALL">全部模式</option>
-            <option value="M1">M1 同品复刻扩写</option>
-            <option value="M5">带货·深度原创 (M5)</option>
-            <option value="DIRECT_NURTURE">养号·剧本直出</option>
-            <option value="ALIEN_SCIENCE">模式5·外星人科普</option>
-            <option value="DIRECT_ECOM">带货·剧本直出</option>
+            <option value="M1">M1·带货复刻</option>
+            <option value="M5">M2·带货原创</option>
+            <option value="DIRECT_ECOM">M3·带货剧本直出</option>
+            <option value="M7">M4·养号复刻</option>
+            <option value="DIRECT_NURTURE">M5·养号剧本直出</option>
+            <option value="ALIEN_SCIENCE">M6·外星人科普</option>
             <option value="M2">M2 跨品框架嫁接</option>
             <option value="M3">M3 混剪转纯AI剧</option>
             <option value="M4">M4 感人故事软植</option>
             <option value="M6">M6 外部账号蒸馏</option>
-            <option value="M7">M7 纯养号破圈剧</option>
           </select>
           <div style="display:flex;gap:6px;flex-wrap:wrap;" id="histStatusPills">
             <span class="hist-filter-pill active" onclick="setHistStatusFilter('ALL')">全部</span>
@@ -1120,15 +1123,16 @@
               </select>
               <select id="prodFilterMode" style="width:160px;padding:7px 9px;font-size:12.5px;" onchange="renderProductionRecordsTable()">
                 <option value="ALL">全部模式</option>
-                <option value="M1">M1 同品复刻</option>
-                <option value="M5">M5 深度原创</option>
-                <option value="DIRECT_NURTURE">养号·剧本直出</option>
-                <option value="DIRECT_ECOM">带货·剧本直出</option>
+                <option value="M1">M1·带货复刻</option>
+                <option value="M5">M2·带货原创</option>
+                <option value="DIRECT_ECOM">M3·带货剧本直出</option>
+                <option value="M7">M4·养号复刻</option>
+                <option value="DIRECT_NURTURE">M5·养号剧本直出</option>
+                <option value="ALIEN_SCIENCE">M6·外星人科普</option>
                 <option value="M2">M2 跨品嫁接</option>
                 <option value="M3">M3 混剪转AI</option>
                 <option value="M4">M4 感人软植</option>
                 <option value="M6">M6 账号蒸馏</option>
-                <option value="M7">M7 纯养号剧</option>
               </select>
               <input type="text" id="prodFilterKeyword" placeholder="🔍 搜索商品名、剧本标题、任务号、工位…" style="max-width:260px;padding:7px 11px;font-size:12.5px;" oninput="renderProductionRecordsTable()" />
               <div style="display:flex;gap:5px;flex-wrap:wrap;" id="prodStatusPills">
@@ -1199,8 +1203,16 @@ const SIMPLE_MODES = [
     isDirectScript: false,
   },
   {
+    id: "DIRECT_ECOM",
+    title: "模式3：带货视频 · 剧本直出",
+    desc: "",
+    needVideo: false,
+    needProd: true,
+    isDirectScript: true,
+  },
+  {
     id: "M7",
-    title: "模式3：养号视频 · 爆款复刻",
+    title: "模式4：养号视频 · 爆款复刻",
     desc: "",
     needVideo: true,
     needProd: false,
@@ -1208,7 +1220,7 @@ const SIMPLE_MODES = [
   },
   {
     id: "DIRECT_NURTURE",
-    title: "模式4：养号视频 · 现成剧本直出",
+    title: "模式5：养号视频 · 剧本直出",
     desc: "",
     needVideo: false,
     needProd: false,
@@ -1216,7 +1228,7 @@ const SIMPLE_MODES = [
   },
   {
     id: "ALIEN_SCIENCE",
-    title: "模式5：外星人科普",
+    title: "模式6：外星人科普",
     desc: "",
     needVideo: false,
     needProd: false,
@@ -1225,24 +1237,24 @@ const SIMPLE_MODES = [
 ];
 
 const LEGACY_MODES = [
-  { id: "DIRECT_ECOM", title: "模式1：带货视频 · 现成剧本直出", desc: "", needVideo: false, needProd: true, isDirectScript: true },
+  { id: "DIRECT_ECOM", title: "模式1：带货视频 · 剧本直出", desc: "", needVideo: false, needProd: true, isDirectScript: true },
   { id: "M2", title: "模式2：跨品故事框架嫁接", desc: "", needVideo: true, needProd: true },
   { id: "M3", title: "模式3：二创混剪 → 纯AI剧情剧", desc: "", needVideo: true, needProd: true },
   { id: "M4", title: "模式4：感人故事软植入", desc: "", needVideo: true, needProd: true },
   { id: "M5", title: "模式5：爆款母本深度原创", desc: "", needVideo: false, needProd: true },
   { id: "M6", title: "模式6：外部对标视频风格蒸馏", desc: "", needVideo: true, needProd: true },
   { id: "M7", title: "模式7：纯养号剧情短片", desc: "", needVideo: true, needProd: false },
-  { id: "DIRECT_NURTURE", title: "模式8：养号视频 · 现成剧本直出", desc: "", needVideo: false, needProd: false, isDirectScript: true },
+  { id: "DIRECT_NURTURE", title: "模式8：养号视频 · 剧本直出", desc: "", needVideo: false, needProd: false, isDirectScript: true },
   { id: "ALIEN_SCIENCE", title: "模式9：外星人科普", desc: "", needVideo: false, needProd: false, isDirectScript: true },
 ];
 
 const MODE_BADGE_MAP_SIMPLE = {
   M1: "M1·带货复刻",
   M5: "M2·带货原创",
-  M7: "M3·养号复刻",
-  DIRECT_NURTURE: "M4·养号直出",
-  ALIEN_SCIENCE: "M5·外星人科普",
-  DIRECT_ECOM: "带货·剧本直出",
+  DIRECT_ECOM: "M3·带货直出",
+  M7: "M4·养号复刻",
+  DIRECT_NURTURE: "M5·养号直出",
+  ALIEN_SCIENCE: "M6·外星人科普",
   M2: "M2",
   M3: "M3",
   M4: "M4",
@@ -1295,7 +1307,7 @@ let selectedMode = "M1";
 let selectedAspect = "auto"; // 模式1与模式4默认自动跟随原片真实比例（零变形），也可随时手选 4:3 / 16:9 / 9:16！
 let visualStyle = "vintage_live";
 let previewingStyleKey = "vintage_live";
-let selectedImageEngine = localStorage.getItem("hy_image_engine_v3") === "nano_banana" ? "nano_banana" : "image_2_5";
+let selectedImageEngine = ["nano_banana", "seedream_5"].includes(localStorage.getItem("hy_image_engine_v3")) ? localStorage.getItem("hy_image_engine_v3") : "image_2_5";
 let selectedApiProvider = localStorage.getItem("hy_api_provider_v1") === "linjing" ? "linjing" : "lec";
 let cachedLjKeyVal = "";
 let cachedLecKeyVal = "";
@@ -1334,11 +1346,13 @@ function canUserSelectImageEngine(u) {
 }
 
 function selectImageEngine(eng) {
-  selectedImageEngine = eng === "nano_banana" ? "nano_banana" : "image_2_5";
+  selectedImageEngine = ["nano_banana", "seedream_5"].includes(eng) ? eng : "image_2_5";
   localStorage.setItem("hy_image_engine_v3", selectedImageEngine);
   const bNano = document.getElementById("engNanoBtn");
+  const bSeedream = document.getElementById("engSeedreamBtn");
   const b25 = document.getElementById("engImg25Btn");
   if (bNano) bNano.classList.toggle("active", selectedImageEngine === "nano_banana");
+  if (bSeedream) bSeedream.classList.toggle("active", selectedImageEngine === "seedream_5");
   if (b25) b25.classList.toggle("active", selectedImageEngine === "image_2_5");
 }
 let nurtureSubtype = "touching_story";
@@ -1922,6 +1936,9 @@ function renderModeGrid() {
     bgmDefaultBtn.textContent = usesRefVideoBgm
       ? "🎵 默认使用原视频 BGM"
       : "🔇 默认无 BGM";
+    if (usesRefVideoBgm && selectedBgmMode === "force_none") {
+      selectBgmMode("none");
+    }
   }
   const tLive = document.getElementById("thumbStyleLive");
   const t3d = document.getElementById("thumbStyle3d");
@@ -2709,6 +2726,20 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
       if (providedScript.length < 15) {
         return showToast("请先在④粘贴你写好的最终版带货剧本正文（或导入 .docx / .txt 剧本文档）！", "red", 4200);
       }
+      if (!uploadedProdImg && !draftProductGallery.length && prodLink) {
+        await parseTuanzhangLink();
+        prodName = document.getElementById("prodName").value.trim() || prodName;
+        prodSpec = (document.getElementById("prodSpec")?.value || "").trim() || prodSpec;
+      }
+      if (!uploadedProdImg && !draftProductGallery.length) {
+        const manWrap = document.getElementById("manualProdWrap");
+        if (manWrap && manWrap.classList.contains("hidden")) {
+          manWrap.classList.remove("hidden");
+          const togTxt = document.getElementById("manualToggleTxt");
+          if (togTxt) togTxt.textContent = "收起手动商品项 ▴";
+        }
+        return showToast("带货视频·剧本直出必须至少上传或提取 1 张真实商品图（防无图盲跑假包装）！请先提取链接或展开下方拖入商品实拍图。", "red", 5200);
+      }
       if (!prodName) {
         const firstLine = providedScript.split(/\r?\n/).map(s => s.replace(/^[#*\-\s【】《》]+|[【】《》\s]+$/g, "").trim()).find(Boolean) || "";
         prodName = firstLine.slice(0, 18) || "带货剧本直出好物";
@@ -2754,7 +2785,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
   // 上传的商品图含明星/真人头像可直接使用，不弹窗拦截或强制擦除
 
   if (selectedBgmMode === "custom_upload" && !uploadedCustomBgmFile) {
-    return showToast("您已选中『📤 手动上传自定义 BGM』，请先点击上传框选择一个音频或视频文件（或切回『🔇 默认无 BGM』）！", "gold", 4500);
+    return showToast("您已选中『📤 上传自定义 BGM』，请先点击上传框选择一个音频或视频文件（或切回默认 BGM 模式）！", "gold", 4500);
   }
 
   const isLecMode = canUserSelectApiProvider(currentUser) && selectedApiProvider === "lec";
@@ -3076,9 +3107,10 @@ async function refreshJobs() {
       return ({
         M1: "M1",
         M5: "M2",
-        M7: "M3",
-        DIRECT_NURTURE: "M4",
-        DIRECT_ECOM: "带货直出",
+        DIRECT_ECOM: "M3",
+        M7: "M4",
+        DIRECT_NURTURE: "M5",
+        ALIEN_SCIENCE: "M6",
         M2: "M2",
         M3: "M3",
         M4: "M4",
