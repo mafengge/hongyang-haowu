@@ -457,6 +457,11 @@
                 <input type="file" id="prodImgInput" accept="image/*" multiple class="hidden" onchange="handleFiles(this.files,'product_image')" />
               </div>
             </div>
+
+            <div class="field" id="promoProductLinksWrap" style="margin-bottom:14px;">
+              <label for="promoProductLinks">🔗 抖音 / 视频号商品链接（出片后返还）</label>
+              <textarea id="promoProductLinks" style="min-height:74px;font-size:12.5px;line-height:1.5;padding:8px 10px;" placeholder="选填：粘贴团长群发的抖音链接、视频号口令（支持整段或多条直接粘贴）"></textarea>
+            </div>
           </div>
 
           <!-- 模式5：外星人科普专属 -->
@@ -846,6 +851,26 @@
               <a id="dlCov169Btn" class="btn btn-outline hidden" target="_blank">🖼️ 下载 16:9 封面 (.jpg)</a>
               <a id="dlCov43Btn" class="btn btn-outline" target="_blank">🖼️ 下载 4:3 封面 (.jpg)</a>
               <a id="dlCov34Btn" class="btn btn-outline" target="_blank">🖼️ 下载 3:4 封面 (.jpg)</a>
+            </div>
+
+            <!-- 抖音 / 视频号挂车商品链接返还区 -->
+            <div id="promoLinksDeliveryArea" class="hidden" style="margin-top:15px;padding-top:14px;border-top:1px dashed rgba(56,201,118,.42);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:14px;color:var(--green);">🛒 本片挂车商品链接（抖音 / 视频号）</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="copyAllPromoLinksBtn" class="btn btn-green hidden" style="padding:4px 11px;font-size:12px;" onclick="copyAllPromoLinks()">📋 复制全部</button>
+                  <button type="button" id="editPromoLinksToggleBtn" class="btn btn-outline" style="padding:4px 10px;font-size:12px;border-color:rgba(56,201,118,.5);color:var(--green);" onclick="togglePromoLinksEditor()">✏️ 补充/修改</button>
+                </div>
+              </div>
+              <div id="promoLinksParsedList" style="display:grid;gap:7px;"></div>
+              <div id="promoLinksRawWrap" class="hidden" style="margin-top:8px;background:rgba(0,0,0,.24);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:12px;color:#dfe7f5;line-height:1.55;white-space:pre-wrap;word-break:break-all;max-height:180px;overflow-y:auto;"></div>
+              <div id="promoLinksEditorWrap" class="hidden" style="margin-top:8px;">
+                <textarea id="promoLinksEditInput" style="min-height:84px;font-size:12.5px;line-height:1.5;padding:8px 10px;margin-bottom:7px;" placeholder="粘贴团长群发的抖音链接、视频号口令（支持整段或多条直接粘贴）"></textarea>
+                <div style="display:flex;gap:8px;justify-content:flex-end;">
+                  <button type="button" class="btn btn-outline" style="padding:5px 12px;font-size:12px;" onclick="togglePromoLinksEditor(false)">取消</button>
+                  <button type="button" id="savePromoLinksBtn" class="btn btn-green" style="padding:5px 14px;font-size:12px;" onclick="saveActiveJobPromoLinks()">💾 保存链接</button>
+                </div>
+              </div>
             </div>
 
             <!-- 3套可选合规发片标题 + 置顶首评 -->
@@ -2463,7 +2488,7 @@ function clearDraftForm() {
   selectedGalleryIdx = 0;
   selectedSongs = [];
   selectBgmMode("none");
-  const ids = ["prodLink", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "directScriptInput", "m7CloneLinkInput", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
+  const ids = ["prodLink", "promoProductLinks", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "directScriptInput", "m7CloneLinkInput", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -2663,6 +2688,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
   const isM4 = selectedMode === "M4";
   const isM12 = selectedMode === "M1" || selectedMode === "M2";
   let prodLink = "";
+  let promoProductLinks = "";
   let prodName = "";
   let prodSpec = "";
   let providedScript = "";
@@ -2727,6 +2753,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
     }
   } else {
     prodLink = document.getElementById("prodLink").value.trim();
+    promoProductLinks = (document.getElementById("promoProductLinks")?.value || "").trim();
     prodName = document.getElementById("prodName").value.trim();
     prodSpec = (document.getElementById("prodSpec")?.value || "").trim();
     if (!prodLink && !prodName && !uploadedProdImg) {
@@ -2852,6 +2879,7 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         aspect_ratio: selectedAspect,
         image_engine: canUserSelectImageEngine(currentUser) ? selectedImageEngine : "economy",
         product_link: prodLink,
+        promo_product_links: promoProductLinks,
         product_name: prodName,
         product_spec: prodSpec,
         nurture_subtype: isAlienScience ? "alien_scifi" : nurtureSubtype,
@@ -3236,7 +3264,7 @@ function renderHistoryTable() {
       }
     }
     if (kw) {
-      const hay = `${j.job_id} ${j.product_name || ""} ${j.mode || ""} ${j.created_by || ""} ${j.product_spec || ""}`.toLowerCase();
+      const hay = `${j.job_id} ${j.product_name || ""} ${j.mode || ""} ${j.created_by || ""} ${j.product_spec || ""} ${j.promo_product_links || ""} ${j.product_link || ""}`.toLowerCase();
       if (!hay.includes(kw)) return false;
     }
     return true;
@@ -3259,6 +3287,10 @@ function renderHistoryTable() {
     const dlBtn = j.deliverables?.master_mp4
       ? `<a class="btn btn-green" style="padding:5px 10px;font-size:12px;" href="${apiUrl(j.deliverables.master_mp4)}${qTok}&dl=1" target="_blank" onclick="markJobArchivedLocal('${j.job_id}')">⬇️ 下载成片</a>`
       : "";
+    const hasSavedPromo = Boolean((j.promo_product_links || "").trim());
+    const promoQuickBadge = hasSavedPromo
+      ? ` <button type="button" class="btn btn-outline" style="padding:1px 7px;font-size:11px;margin-left:5px;border-color:rgba(56,201,118,.5);color:var(--green);" onclick="event.stopPropagation(); copyHistoryJobPromoLinks('${j.job_id}')">🔗 复制商品链接</button>`
+      : "";
     const resumeBtn = j.status === "failed"
       ? `<button class="btn btn-gold" style="padding:5px 10px;font-size:12px;" onclick="quickResumeFromHist('${j.job_id}')">🔄 续跑</button>`
       : "";
@@ -3268,7 +3300,7 @@ function renderHistoryTable() {
         <td style="white-space:nowrap;"><span class="badge">${formatModeShortTag(j.mode)} · ${j.aspect_ratio || "4:3"}</span></td>
         <td>
           <div style="font-weight:700;color:#fff;">${j.product_name || "未命名任务"}</div>
-          <div style="font-size:11px;color:var(--muted);">${j.job_id}</div>
+          <div style="font-size:11px;color:var(--muted);">${j.job_id}${promoQuickBadge}</div>
         </td>
         <td style="font-size:12px;color:var(--muted);">${j.created_by || "-"}</td>
         <td style="white-space:nowrap;">
@@ -3874,6 +3906,7 @@ async function loadJobDetail(jid) {
         titleInp.value = j.cover_title || "";
       }
     }
+    renderPromoLinksDelivery(j);
     renderPublishCopyPacks(j.publish_copy_packs || [], j.job_id);
   }
 }
@@ -3921,6 +3954,218 @@ async function copyTextWithToast(txt, okMsg) {
     document.body.removeChild(ta);
     showToast(okMsg || "✅ 已复制到剪贴板！", "green", 2800);
   }
+}
+
+let activePromoLinksState = { jobId: "", rawText: "", items: [] };
+let lastRenderedPromoSig = "";
+
+function parsePromoProductLinks(rawText) {
+  const txt = String(rawText || "").trim();
+  if (!txt) return [];
+  const items = [];
+  const seen = new Set();
+  const pushItem = (item) => {
+    const val = String(item.value || "").trim();
+    if (!val || seen.has(val)) return;
+    seen.add(val);
+    items.push({ ...item, value: val });
+  };
+
+  const cleanLineLabel = (prefix) => {
+    return String(prefix || "")
+      .replace(/【\s*(?:商品链接|抖音链接|链接|口令)\s*】/g, "")
+      .replace(/[\s:：\-—|]+$/g, "")
+      .replace(/^[\s•·\-—]+/g, "")
+      .trim()
+      .slice(0, 36);
+  };
+
+  const lines = txt.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // 1) 提取 http(s) 商品链接（抖音 / 精选联盟 / 视频号网页等）
+    const urlRe = /https?:\/\/[^\s<>"'，。；！？、）】]+/gi;
+    let m;
+    while ((m = urlRe.exec(line)) !== null) {
+      const url = m[0].replace(/[),.;]+$/, "");
+      const before = cleanLineLabel(line.slice(0, m.index));
+      const isWechat = /weixin\.qq\.com|wechat/i.test(url);
+      const isDouyin = /jinritemai\.com|douyin\.com|iesdouyin\.com|snssdk\.com|dy\.com/i.test(url);
+      pushItem({
+        kind: isWechat ? "wechat" : (isDouyin ? "douyin" : "url"),
+        tag: isWechat ? "💬 视频号链接" : (isDouyin ? "🎵 抖音链接" : "🔗 商品链接"),
+        label: before,
+        value: url,
+        isUrl: true,
+      });
+    }
+
+    // 2) 提取视频号小店/团长口令（weixinstorehs/xxx、weixinstoresubhs/xxx、weixin://、#小程序://）
+    const wxRe = /(?:weixinstore[a-z0-9_-]*\/[A-Za-z0-9_-]+|weixin:\/\/[^\s<>"'，。；]+|#小程序:\/\/[^\s]+)/gi;
+    while ((m = wxRe.exec(line)) !== null) {
+      const tok = m[0].replace(/[),.;]+$/, "");
+      const before = cleanLineLabel(line.slice(0, m.index));
+      pushItem({
+        kind: "wechat",
+        tag: "💬 视频号口令",
+        label: before,
+        value: tok,
+        isUrl: false,
+      });
+    }
+  }
+  return items;
+}
+
+function renderPromoLinksDelivery(job) {
+  const area = document.getElementById("promoLinksDeliveryArea");
+  if (!area || !job) return;
+  const isEcom = !["M7", "DIRECT_NURTURE", "ALIEN_SCIENCE"].includes(job.mode);
+  const savedPromo = String(job.promo_product_links || "").trim();
+  const fallbackProd = (!savedPromo && isEcom) ? String(job.product_link || "").trim() : "";
+  const effectiveText = savedPromo || fallbackProd;
+
+  if (!isEcom && !effectiveText) {
+    area.classList.add("hidden");
+    return;
+  }
+  area.classList.remove("hidden");
+
+  const editorWrap = document.getElementById("promoLinksEditorWrap");
+  const isSameJob = activePromoLinksState.jobId === job.job_id;
+  if (!isSameJob && editorWrap) {
+    editorWrap.classList.add("hidden");
+  }
+  // 编辑中保持当前输入不被 2.5s 轮询覆盖
+  if (isSameJob && editorWrap && !editorWrap.classList.contains("hidden")) {
+    return;
+  }
+
+  const sig = `${job.job_id}::${effectiveText}`;
+  if (sig === lastRenderedPromoSig) return;
+  lastRenderedPromoSig = sig;
+
+  const items = parsePromoProductLinks(effectiveText);
+  activePromoLinksState = { jobId: job.job_id, rawText: effectiveText, items };
+
+  const copyAllBtn = document.getElementById("copyAllPromoLinksBtn");
+  const editToggleBtn = document.getElementById("editPromoLinksToggleBtn");
+  const listEl = document.getElementById("promoLinksParsedList");
+  const rawEl = document.getElementById("promoLinksRawWrap");
+
+  if (copyAllBtn) copyAllBtn.classList.toggle("hidden", !effectiveText);
+  if (editToggleBtn) editToggleBtn.textContent = effectiveText ? "✏️ 修改" : "➕ 补充链接";
+
+  if (!effectiveText) {
+    if (listEl) listEl.innerHTML = "";
+    if (rawEl) {
+      rawEl.classList.add("hidden");
+      rawEl.textContent = "";
+    }
+    return;
+  }
+
+  if (listEl) {
+    if (items.length) {
+      listEl.innerHTML = items.map((it, idx) => {
+        const badgeStyle = it.kind === "wechat"
+          ? "background:rgba(56,201,118,.18);color:#7ef0ab;border:1px solid rgba(56,201,118,.45);"
+          : (it.kind === "douyin"
+              ? "background:rgba(232,190,112,.18);color:var(--gold);border:1px solid rgba(232,190,112,.45);"
+              : "background:rgba(79,140,255,.18);color:#9ec2ff;border:1px solid rgba(79,140,255,.45);");
+        const lblHtml = it.label
+          ? `<span style="color:#fff;font-weight:700;font-size:12px;">${escapeHtmlSafe(it.label)}</span>`
+          : "";
+        const openBtn = it.isUrl
+          ? `<a href="${escapeHtmlSafe(it.value)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="padding:3px 9px;font-size:11.5px;white-space:nowrap;">🔗 打开</a>`
+          : "";
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.035);border:1px solid rgba(56,201,118,.28);border-radius:9px;padding:8px 10px;">
+            <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="${badgeStyle}padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap;">${escapeHtmlSafe(it.tag)}</span>
+                ${lblHtml}
+              </div>
+              <code style="font-size:12px;color:#cfe0ff;word-break:break-all;background:rgba(0,0,0,.22);padding:3px 7px;border-radius:6px;display:block;">${escapeHtmlSafe(it.value)}</code>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="btn btn-gold" style="padding:4px 10px;font-size:11.5px;white-space:nowrap;" onclick="copyPromoLinkItem(${idx})">📋 复制</button>
+              ${openBtn}
+            </div>
+          </div>
+        `;
+      }).join("");
+    } else {
+      listEl.innerHTML = "";
+    }
+  }
+
+  if (rawEl) {
+    // 原文含佣金/售价/品名或多行备注时，一并展示完整原文
+    const showRaw = !items.length || effectiveText.includes("\n") || effectiveText.length > (items[0]?.value?.length || 0) + 6;
+    rawEl.classList.toggle("hidden", !showRaw);
+    rawEl.textContent = showRaw ? effectiveText : "";
+  }
+}
+
+function copyPromoLinkItem(idx) {
+  const it = activePromoLinksState.items[idx];
+  if (!it) return;
+  const labelTip = it.label ? `【${it.label}】` : `【${it.tag}】`;
+  copyTextWithToast(it.value, `✅ 已复制${labelTip}！`);
+}
+
+function copyAllPromoLinks() {
+  copyTextWithToast(activePromoLinksState.rawText, "✅ 已复制本片全部抖音/视频号商品链接！");
+}
+
+function togglePromoLinksEditor(forceState) {
+  const wrap = document.getElementById("promoLinksEditorWrap");
+  const inp = document.getElementById("promoLinksEditInput");
+  if (!wrap || !inp) return;
+  const willOpen = typeof forceState === "boolean" ? forceState : wrap.classList.contains("hidden");
+  wrap.classList.toggle("hidden", !willOpen);
+  if (willOpen) {
+    inp.value = activePromoLinksState.rawText || "";
+    inp.focus();
+  }
+}
+
+async function saveActiveJobPromoLinks() {
+  if (!activeJobId) return;
+  const inp = document.getElementById("promoLinksEditInput");
+  const btn = document.getElementById("savePromoLinksBtn");
+  const val = (inp?.value || "").trim();
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ 保存中…"; }
+  try {
+    const r = await api(`/api/jobs/${activeJobId}/promo-links`, {
+      method: "PUT",
+      json: { promo_product_links: val },
+    });
+    togglePromoLinksEditor(false);
+    lastRenderedPromoSig = "";
+    if (r && r.job) {
+      renderPromoLinksDelivery(r.job);
+      const hit = (allHistoryJobs || []).find(x => x.job_id === activeJobId);
+      if (hit) hit.promo_product_links = val;
+    } else {
+      await loadJobDetail(activeJobId);
+    }
+    showToast("✅ 挂车商品链接已保存！", "green", 2600);
+  } catch (e) {
+    showToast("保存失败：" + e.message, "red");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "💾 保存链接"; }
+  }
+}
+
+function copyHistoryJobPromoLinks(jobId) {
+  const hit = (allHistoryJobs || []).find(x => x.job_id === jobId);
+  const txt = String(hit?.promo_product_links || hit?.product_link || "").trim();
+  if (!txt) return showToast("该任务暂未保存商品链接", "red");
+  copyTextWithToast(txt, `✅ 已复制《${hit.product_name || jobId}》的挂车商品链接！`);
 }
 
 let activePublishCopyPacks = [];
