@@ -4193,6 +4193,32 @@ function renderPublishCopyPacks(packs, jobId) {
     const t = escapeHtmlSafe(pk.title || "");
     const h = escapeHtmlSafe(pk.hashtags || "");
     const c = escapeHtmlSafe(pk.pinned_comment || "");
+    const qas = Array.isArray(pk.icebreaker_qa) ? pk.icebreaker_qa.slice(0, 2) : [];
+    const fHook = escapeHtmlSafe(pk.family_share_hook || "");
+    const qaHtml = qas.map((q, qi) => {
+      const vc = escapeHtmlSafe(q.viewer_comment || "");
+      const ar = escapeHtmlSafe(q.author_reply || "");
+      if (!vc && !ar) return "";
+      return `
+        <div style="font-size:12px;color:#dfe8f7;line-height:1.5;background:rgba(96,165,250,.07);padding:6px 10px;border-radius:7px;margin-top:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
+            <span style="color:#9ec2ff;font-weight:700;font-size:11.5px;">【破冰问答${qi + 1}】</span>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn btn-outline" style="padding:2px 8px;font-size:11px;" onclick="copyPublishPackField(${idx}, 'qa_viewer_${qi}')">复制观众评</button>
+              <button type="button" class="btn btn-outline" style="padding:2px 8px;font-size:11px;" onclick="copyPublishPackField(${idx}, 'qa_reply_${qi}')">复制回复</button>
+            </div>
+          </div>
+          <div>💬 ${vc}</div>
+          <div style="color:#c9f0d8;margin-top:2px;">↳ ${ar}</div>
+        </div>
+      `;
+    }).join("");
+    const hookHtml = fHook ? `
+      <div style="font-size:12px;color:#e8def8;line-height:1.5;background:rgba(167,139,250,.08);padding:6px 10px;border-radius:7px;margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div><span style="color:#c4b5fd;font-weight:700;font-size:11.5px;">【家族群转发句】</span>${fHook}</div>
+        <button type="button" class="btn btn-outline" style="padding:2px 8px;font-size:11px;flex-shrink:0;" onclick="copyPublishPackField(${idx}, 'share_hook')">复制转群句</button>
+      </div>
+    ` : "";
     return `
       <div style="background:rgba(255,255,255,.03);border:1px solid rgba(232,190,112,.32);border-radius:10px;padding:11px 13px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
@@ -4209,6 +4235,8 @@ function renderPublishCopyPacks(packs, jobId) {
         <div style="font-size:12px;color:#f3e6ca;line-height:1.55;background:rgba(232,190,112,.07);padding:7px 10px;border-radius:7px;">
           <span style="color:var(--gold);font-weight:700;font-size:11.5px;">【作者置顶首评】</span>${c}
         </div>
+        ${qaHtml}
+        ${hookHtml}
       </div>
     `;
   }).join("");
@@ -4222,6 +4250,16 @@ function copyPublishPackField(idx, kind) {
     copyTextWithToast(full, `✅ 已复制【套系${idx + 1} 标题+话题】，可直接粘贴至视频号/抖音发表框！`);
   } else if (kind === "title_only") {
     copyTextWithToast(pk.title || "", `✅ 已复制【套系${idx + 1} 纯标题】！`);
+  } else if (kind === "share_hook") {
+    copyTextWithToast(pk.family_share_hook || "", `👨‍👩‍👧 已复制【套系${idx + 1} 家族群转发句】！`);
+  } else if (kind && kind.startsWith("qa_viewer_")) {
+    const qi = parseInt(kind.replace("qa_viewer_", ""), 10) || 0;
+    const q = (pk.icebreaker_qa || [])[qi] || {};
+    copyTextWithToast(q.viewer_comment || "", `💬 已复制【套系${idx + 1} 破冰观众评${qi + 1}】！`);
+  } else if (kind && kind.startsWith("qa_reply_")) {
+    const qi = parseInt(kind.replace("qa_reply_", ""), 10) || 0;
+    const q = (pk.icebreaker_qa || [])[qi] || {};
+    copyTextWithToast(q.author_reply || "", `↳ 已复制【套系${idx + 1} 作者回复${qi + 1}】！`);
   } else {
     copyTextWithToast(pk.pinned_comment || "", `📌 已复制【套系${idx + 1} 置顶首评】，视频发出后发在评论区并置顶即可！`);
   }
