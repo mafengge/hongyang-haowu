@@ -876,12 +876,14 @@
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
               <button type="button" class="btn btn-outline" onclick="saveScriptManual()">💾 保存修改</button>
               <button type="button" class="btn btn-outline" id="auditDialogueBtn" style="border-color:rgba(116,192,252,.65);color:#74c0fc;" onclick="runDialogueAudit()">🔍 检查台词</button>
+              <button type="button" class="btn btn-outline" id="auditHook3sBtn" style="border-color:rgba(255,146,43,.68);color:#ffa94d;" onclick="runHookAudit3s()">🔥 3秒防跳出体检</button>
               <button type="button" class="btn btn-outline" id="regenFreshScriptBtn" style="border-color:rgba(232,190,112,.6);color:var(--gold);" onclick="askAiRegenerateFresh()">🎲 推翻重来</button>
               <button type="button" class="btn btn-green" style="flex:1; min-width:240px; font-size:15px; padding:13px;" id="approveStartBtn" onclick="startFullProduction()">
                 ✅ 满意提交 · 开始生成成片
               </button>
             </div>
             <div id="dialogueAuditBox" class="hidden" style="margin:8px 0 6px;background:rgba(116,192,252,.09);border:1.5px solid rgba(116,192,252,.55);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
+            <div id="hookAudit3sBox" class="hidden" style="margin:8px 0 6px;background:rgba(255,146,43,.08);border:1.5px solid rgba(255,146,43,.52);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
           </div>
 
           <!-- 断点续跑按钮 -->
@@ -3818,6 +3820,10 @@ async function loadJobDetail(jid) {
     }
   }
 
+  if (typeof renderHookAudit3sBox === "function") {
+    renderHookAudit3sBox(showReview ? (j.hook_audit_3s || null) : null);
+  }
+
   document.getElementById("retryArea").classList.toggle("hidden", j.status !== "failed");
 
   // 成品展示与下载
@@ -4102,6 +4108,119 @@ async function runDialogueAudit() {
       btn.disabled = false;
       btn.textContent = "🔍 检查台词";
     }
+  }
+}
+
+window._latestHookAudit3s = null;
+
+function renderHookAudit3sBox(ha) {
+  const box = document.getElementById("hookAudit3sBox");
+  if (!box) return;
+  window._latestHookAudit3s = ha && ha.ok && !ha.skipped ? ha : null;
+  if (!window._latestHookAudit3s) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const score = Number(ha.hook_score || 0);
+  const lvl = String(ha.risk_level || "medium");
+  const accent = lvl === "low" ? "#69db7c" : (lvl === "high" ? "#ff8787" : "#ffd43b");
+  const borderCol = lvl === "low" ? "rgba(105,219,124,.55)" : (lvl === "high" ? "rgba(255,107,107,.65)" : "rgba(255,169,77,.6)");
+  const bgCol = lvl === "low" ? "rgba(105,219,124,.08)" : (lvl === "high" ? "rgba(255,107,107,.10)" : "rgba(255,146,43,.09)");
+  box.style.borderColor = borderCol;
+  box.style.background = bgCol;
+
+  const sc = ha.scores || {};
+  const flaws = Array.isArray(ha.fatal_flaws) ? ha.fatal_flaws : [];
+  const opts = Array.isArray(ha.rewrite_options) ? ha.rewrite_options : [];
+  const appliedId = String(ha.applied_option_id || "");
+
+  const flawHtml = flaws.length
+    ? `<ul style="margin:5px 0 6px;padding-left:18px;color:#f2f5fb;">${flaws.map(f => `<li style="margin-bottom:2px;">${escapeHtml(f)}</li>`).join("")}</ul>`
+    : "";
+
+  const optsHtml = opts.length
+    ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:8px;">`
+      + opts.map((op, i) => {
+          const isApplied = appliedId && appliedId === String(op.id || "");
+          const preview = String(op.new_text || "").slice(0, 140) + (String(op.new_text || "").length > 140 ? "…" : "");
+          return `<div style="background:rgba(0,0,0,.22);border:1px solid ${isApplied ? "rgba(105,219,124,.65)" : "rgba(255,255,255,.12)"};border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong style="color:#ffd8a8;font-size:12.5px;">${escapeHtml(op.label || `方案${i + 1}`)}</strong>
+              <button type="button" class="btn btn-outline" style="padding:3px 10px;font-size:11.8px;border-color:${isApplied ? "rgba(105,219,124,.7)" : "rgba(255,169,77,.65)"};color:${isApplied ? "#69db7c" : "#ffa94d"};" onclick="applyHookRewriteOption(${i})">${isApplied ? "✅ 已替换" : "⚡ 一键替换"}</button>
+            </div>
+            <div style="font-size:11.8px;color:#cfe0ff;">${escapeHtml(op.why_better || "")}</div>
+            <div style="font-size:11.8px;color:#e9ecef;white-space:pre-wrap;background:rgba(255,255,255,.04);padding:6px 8px;border-radius:6px;max-height:110px;overflow:auto;">${escapeHtml(preview)}</div>
+          </div>`;
+        }).join("")
+      + `</div>`
+    : "";
+
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <div style="font-weight:700;color:${accent};">🔥 前3秒防跳出体检：${score}/100 · ${escapeHtml(ha.risk_label || "")}</div>
+      <div style="font-size:11.6px;color:#dee2e6;">首帧 ${sc.visual_grab ?? "-"}/25 ｜ 静音懂 ${sc.mute_clarity ?? "-"}/25 ｜ 首句爆 ${sc.line_punch ?? "-"}/25 ｜ 留人钩 ${sc.stay_hook ?? "-"}/25</div>
+    </div>
+    <div style="margin-top:4px;color:#f8f9fa;">${escapeHtml(ha.verdict_one_liner || "")}</div>
+    ${flawHtml}
+    ${optsHtml}
+  `;
+  box.classList.remove("hidden");
+}
+
+async function runHookAudit3s() {
+  if (!activeJobId) return;
+  const btn = document.getElementById("auditHook3sBtn");
+  const editor = document.getElementById("scriptEditor");
+  const md = (editor?.value || "").trim();
+  if (!md) {
+    showToast("当前剧本框为空，无法体检", "red");
+    return;
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "🔥 正在体检前3秒…";
+  }
+  try {
+    const r = await api(`/api/jobs/${activeJobId}/audit-hook-3s`, { method: "POST", json: { script_md: md } });
+    renderHookAudit3sBox(r);
+    showToast(`前3秒体检完成：${r.hook_score || 0}/100`, r.risk_level === "low" ? "green" : (r.risk_level === "high" ? "red" : "gold"), 4000);
+  } catch (e) {
+    showToast("前3秒体检失败：" + e.message, "red", 4500);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🔥 3秒防跳出体检";
+    }
+  }
+}
+
+async function applyHookRewriteOption(optIdx) {
+  if (!activeJobId || !window._latestHookAudit3s) return;
+  const opts = Array.isArray(window._latestHookAudit3s.rewrite_options) ? window._latestHookAudit3s.rewrite_options : [];
+  const op = opts[optIdx];
+  if (!op) return;
+  const editor = document.getElementById("scriptEditor");
+  const curMd = (editor?.value || "").trim();
+  try {
+    const r = await api(`/api/jobs/${activeJobId}/apply-hook-rewrite`, {
+      method: "POST",
+      json: {
+        option_id: op.id || `opt_${optIdx + 1}`,
+        old_text: op.old_text,
+        new_text: op.new_text,
+        script_md: curMd,
+      },
+    });
+    if (r.script_md && editor) {
+      editor.value = r.script_md;
+      lastLoadedServerScriptSnap = r.script_md;
+      if (typeof updateScriptEstimate === "function") updateScriptEstimate(r.script_md);
+    }
+    showToast(`⚡ 已替换为【${op.label || "强钩子开头"}】`, "green", 3800);
+    await loadJobDetail(activeJobId);
+  } catch (e) {
+    showToast("替换失败：" + e.message, "red", 4500);
   }
 }
 
