@@ -646,7 +646,7 @@
           <div id="refVideoBoxWrap">
             <label style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600;" id="refVideoLabel">④ 参考视频或剧本</label>
             <div id="m12SourceLinkWrap" style="margin-bottom:8px;">
-              <textarea id="m12SourceInput" style="min-height:56px;font-size:12.5px;line-height:1.45;padding:8px 10px;" placeholder="粘贴抖音分享口令/链接或剧本正文（也可直接拖入下方文件）"></textarea>
+              <textarea id="m12SourceInput" style="min-height:56px;font-size:12.5px;line-height:1.45;padding:8px 10px;" oninput="onM12SourceInputChanged()" placeholder="粘贴抖音分享口令/链接或剧本正文（也可直接拖入下方文件）"></textarea>
             </div>
             <div class="drop-box" onclick="document.getElementById('refVideoInput').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event,'ref_video')">
               <div class="d-main" id="refDropMainTxt">📹📄 点击或拖入参考视频 (.mp4) / 剧本 (.docx)</div>
@@ -2055,9 +2055,64 @@ async function recheckDouyinCookieFromModal() {
   }
 }
 
+function detectUnsupportedVideoLink(raw) {
+  const txt = String(raw || "").trim();
+  const m = txt.match(/https?:\/\/[^\s"'<>]+/i);
+  if (!m) return null;
+  const u = m[0];
+  if (/douyin\.com|iesdouyin\.com/i.test(u)) return null;
+  let platform = "该平台";
+  if (/weixin\.qq\.com\/sph|channels\.weixin/i.test(u)) platform = "微信视频号";
+  else if (/weixin\.qq\.com/i.test(u)) platform = "微信";
+  else if (/kuaishou\.com|chenzhongtech\.com/i.test(u)) platform = "快手";
+  else if (/xiaohongshu\.com|xhslink\.com/i.test(u)) platform = "小红书";
+  else if (/bilibili\.com|b23\.tv/i.test(u)) platform = "B站";
+  else if (/youtube\.com|youtu\.be/i.test(u)) platform = "YouTube";
+  return {
+    platform,
+    url: u,
+    toast: `⛔ 暂不支持直接抓取【${platform}】链接！请将视频保存为 .mp4 直接拖入上传框，或改贴抖音分享链接。`,
+    alertText:
+      `⛔ 无法提交：暂不支持直接抓取【${platform}】视频链接！\n\n` +
+      `目前链接直抓仅支持「抖音单条视频分享链接/口令」。\n\n` +
+      `✅ 正确操作方式：\n` +
+      `1. 先将该视频下载保存为本地 .mp4 文件；\n` +
+      `2. 清空链接框，直接把 .mp4 拖入上传框后再提交。`,
+  };
+}
+
+let _lastWarnedBadLinkKey = "";
+function warnIfUnsupportedLinkInput(el, onlyWeixinSph = false) {
+  if (!el) return;
+  const val = el.value || "";
+  const bad = detectUnsupportedVideoLink(val);
+  const hit = bad && (!onlyWeixinSph || /weixin\.qq\.com\/sph/i.test(bad.url));
+  el.style.borderColor = hit ? "var(--red)" : "";
+  if (hit) {
+    const key = `${el.id}:${bad.url}`;
+    if (_lastWarnedBadLinkKey !== key) {
+      _lastWarnedBadLinkKey = key;
+      showToast(bad.toast, "red", 5500);
+    }
+  } else if (!val.trim()) {
+    _lastWarnedBadLinkKey = "";
+  }
+}
+
 function onCloneLinkInputChanged() {
-  const val = document.getElementById("m7CloneLinkInput")?.value || "";
+  const el = document.getElementById("m7CloneLinkInput");
+  const val = el?.value || "";
+  warnIfUnsupportedLinkInput(el, false);
   if (/douyin\.com|iesdouyin\.com/i.test(val) && !lastDouyinCookieState) {
+    refreshDouyinCookieStatus(false);
+  }
+}
+
+function onM12SourceInputChanged() {
+  const el = document.getElementById("m12SourceInput");
+  const val = el?.value || "";
+  warnIfUnsupportedLinkInput(el, selectedMode !== "M1");
+  if (selectedMode === "M1" && /douyin\.com|iesdouyin\.com/i.test(val) && !lastDouyinCookieState) {
     refreshDouyinCookieStatus(false);
   }
 }
@@ -2491,8 +2546,9 @@ function clearDraftForm() {
   const ids = ["prodLink", "promoProductLinks", "prodName", "prodSpec", "nurtureTopic", "nurtureProvidedScript", "directScriptInput", "m7CloneLinkInput", "m5StoryOutline", "m4StoryLinkInput", "m12SourceInput", "initCreativeNote"];
   for (const id of ids) {
     const el = document.getElementById(id);
-    if (el) el.value = "";
+    if (el) { el.value = ""; el.style.borderColor = ""; }
   }
+  _lastWarnedBadLinkKey = "";
   const dPill = document.getElementById("directScriptDocPill");
   if (dPill) dPill.textContent = "";
   const dAlert = document.getElementById("directComplianceAlertBox");
@@ -2713,6 +2769,14 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         return showToast("通用视频复刻需要一条真实参考视频：请粘贴带 https:// 的抖音视频分享链接，或拖入本地 .mp4 视频文件！", "red", 4800);
       }
       if (!hasLocalVid && /https?:\/\//i.test(cloneRaw)) {
+        const badLink = detectUnsupportedVideoLink(cloneRaw);
+        if (badLink) {
+          const el = document.getElementById("m7CloneLinkInput");
+          if (el) { el.style.borderColor = "var(--red)"; el.focus(); }
+          showToast(badLink.toast, "red", 6000);
+          window.alert(badLink.alertText);
+          return;
+        }
         if (/\/(?:share\/)?user\/MS4wLjABAAAA/i.test(cloneRaw) && !/\/video\/\d+|modal_id=\d+/i.test(cloneRaw)) {
           return showToast("检测到这是『抖音博主主页链接』而非单条视频！请点进你想复刻的那一条具体视频复制分享链接。", "gold", 5500);
         }
@@ -2798,6 +2862,14 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         return showToast("模式1请在④框粘贴要复刻的抖音视频分享链接/口令，或直接拖入本地参考视频（.mp4 / .mov）！若无参考视频想免剧本原创请选『模式2』", "red", 5000);
       }
       if (!hasRefVid && hasUrl) {
+        const badLink = detectUnsupportedVideoLink(m1Raw);
+        if (badLink) {
+          const el = document.getElementById("m12SourceInput");
+          if (el) { el.style.borderColor = "var(--red)"; el.focus(); }
+          showToast(badLink.toast, "red", 6000);
+          window.alert(badLink.alertText);
+          return;
+        }
         if (/\/(?:share\/)?user\/MS4wLjABAAAA/i.test(m1Raw) && !/\/video\/\d+|modal_id=\d+/i.test(m1Raw)) {
           return showToast("检测到这是『抖音博主主页链接』而非单条视频！请点进你想复刻的那一条具体视频复制分享链接。", "gold", 5500);
         }
@@ -2814,6 +2886,16 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
       const m12Raw = document.getElementById("m12SourceInput")?.value.trim() || "";
       if (!uploadedRefVideos.length && !m12Raw) {
         return showToast("模式2必须拖入『对标视频(.mp4) / 参考剧本(.docx/.txt)』或在④框粘贴链接/剧本文本！", "red", 4800);
+      }
+      if (!uploadedRefVideos.length && /weixin\.qq\.com\/sph/i.test(m12Raw)) {
+        const badLink = detectUnsupportedVideoLink(m12Raw);
+        if (badLink) {
+          const el = document.getElementById("m12SourceInput");
+          if (el) { el.style.borderColor = "var(--red)"; el.focus(); }
+          showToast(badLink.toast, "red", 6000);
+          window.alert(badLink.alertText);
+          return;
+        }
       }
       if (/https?:\/\//i.test(m12Raw)) sourceLink = m12Raw;
       else if (m12Raw) m7Outline = m12Raw;
