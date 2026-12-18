@@ -1306,6 +1306,23 @@ function formatModeShortTag(m) {
   return map[m] || m || "M1";
 }
 
+function formatModeCodeTag(m) {
+  if (uiEdition === "v2_simple") {
+    const map = { M1: "M1", M5: "M2", DIRECT_ECOM: "M3", M7: "M4", DIRECT_NURTURE: "M5", ALIEN_SCIENCE: "M6" };
+    return map[m] || m || "M1";
+  }
+  const map = { DIRECT_ECOM: "直出", DIRECT_NURTURE: "M8", ALIEN_SCIENCE: "M9" };
+  return map[m] || m || "M1";
+}
+
+function formatImageEngineShort(eng) {
+  const e = String(eng || "").trim().toLowerCase();
+  if (e === "nano_banana") return "Nano Banana 3";
+  if (e === "seedream_5") return "Seedream 5.0 Pro";
+  if (e === "image_2_5" || e === "economy" || !e) return "Image 2.5";
+  return eng;
+}
+
 function canUseLegacyUi() {
   if (!currentUser) return false;
   return Boolean(currentUser.role === "admin" || currentUser.can_use_legacy_ui === true);
@@ -1365,10 +1382,6 @@ function selectBgmMode(mode) {
 
 function canUserSelectImageEngine(u) {
   if (!u) return false;
-  if (u.can_select_image_engine === false) return false;
-  const un = String(u.username || "").trim().toLowerCase();
-  const lb = String(u.label || "");
-  if (un === "wangya" || un === "wangyue" || lb.includes("邯郸")) return false;
   return true;
 }
 
@@ -3379,7 +3392,7 @@ function renderHistoryTable() {
     return `
       <tr>
         <td style="padding-left:14px;white-space:nowrap;color:var(--muted);font-size:12px;">${formatLocalTime(j.created_at)}</td>
-        <td style="white-space:nowrap;"><span class="badge">${formatModeShortTag(j.mode)} · ${j.aspect_ratio || "4:3"}</span></td>
+        <td style="white-space:nowrap;"><span class="badge">${formatModeCodeTag(j.mode)}·${formatImageEngineShort(j.image_engine)}·${j.aspect_ratio || "4:3"}</span></td>
         <td>
           <div style="font-weight:700;color:#fff;">${j.product_name || "未命名任务"}</div>
           <div style="font-size:11px;color:var(--muted);">${j.job_id}${promoQuickBadge}</div>
@@ -3740,7 +3753,7 @@ async function loadJobDetail(jid) {
   document.getElementById("emptyRightCard").classList.add("hidden");
   document.getElementById("jobDetailCard").classList.remove("hidden");
 
-  document.getElementById("detailTitle").textContent = `[${formatModeShortTag(j.mode)} · ${j.aspect_ratio}] ${j.product_name || j.job_id}`;
+  document.getElementById("detailTitle").textContent = `[${formatModeCodeTag(j.mode)}·${formatImageEngineShort(j.image_engine)}·${j.aspect_ratio || "4:3"}] ${j.product_name || j.job_id}`;
   const isDirectJob = j.mode === "DIRECT_ECOM" || j.mode === "DIRECT_NURTURE" || j.mode === "ALIEN_SCIENCE";
   const regenBtn = document.getElementById("regenFreshScriptBtn");
   if (regenBtn) regenBtn.classList.toggle("hidden", isDirectJob);
