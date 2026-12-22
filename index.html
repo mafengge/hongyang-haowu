@@ -1745,10 +1745,14 @@ function buildActiveProviderPayload() {
   const rawInputKey = document.getElementById("userLinjingKey")?.value.trim() || "";
   const activeLecKey = isLecMode ? (rawInputKey || cachedLecKeyVal || "") : "";
   const activeLjKey = isLecMode ? "" : (rawInputKey || cachedLjKeyVal || "");
+  const fallbackLjKey = isLecMode ? (cachedLjKeyVal || "") : "";
+  const fallbackLecKey = isLecMode ? "" : (cachedLecKeyVal || "");
   return {
     api_provider: prov,
     user_linjing_key: activeLjKey,
     ...(isLecMode && activeLecKey ? { user_lec_key: activeLecKey } : {}),
+    ...(isLecMode && fallbackLjKey ? { fallback_linjing_key: fallbackLjKey } : {}),
+    ...(!isLecMode && fallbackLecKey ? { fallback_lec_key: fallbackLecKey } : {}),
   };
 }
 
@@ -2970,6 +2974,8 @@ async function submitBrief(forceIgnoreComplianceRisk = false) {
         api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "lec",
         user_linjing_key: isLecMode ? "" : userLjKey,
         ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
+        ...(isLecMode && userLjKey ? { fallback_linjing_key: userLjKey } : {}),
+        ...(!isLecMode && userLecKey ? { fallback_lec_key: userLecKey } : {}),
         mode: selectedMode,
         aspect_ratio: selectedAspect,
         image_engine: canUserSelectImageEngine(currentUser) ? selectedImageEngine : "economy",
@@ -4370,12 +4376,16 @@ async function regeneratePublishCopyPacks() {
     const rawInputKey = document.getElementById("userLinjingKey")?.value.trim() || "";
     const userLjKey = isLecMode ? "" : (rawInputKey || cachedLjKeyVal || "");
     const userLecKey = isLecMode ? (rawInputKey || cachedLecKeyVal || "") : "";
+    const fallbackLjKey = isLecMode ? (cachedLjKeyVal || "") : "";
+    const fallbackLecKey = isLecMode ? "" : (cachedLecKeyVal || "");
     const r = await api(`/api/jobs/${activeJobId}/regenerate-publish-copy`, {
       method: "POST",
       json: {
         api_provider: canUserSelectApiProvider(currentUser) ? selectedApiProvider : "lec",
         user_linjing_key: userLjKey,
         ...(isLecMode && userLecKey ? { user_lec_key: userLecKey } : {}),
+        ...(isLecMode && fallbackLjKey ? { fallback_linjing_key: fallbackLjKey } : {}),
+        ...(!isLecMode && fallbackLecKey ? { fallback_lec_key: fallbackLecKey } : {}),
       },
     });
     if (Array.isArray(r.publish_copy_packs) && r.publish_copy_packs.length) {
