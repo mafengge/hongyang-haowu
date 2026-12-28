@@ -780,6 +780,11 @@
           <div class="progress-bar"><div class="progress-fill" id="detailProg" style="width:10%;"></div></div>
           <p id="detailErr" style="color:var(--red); font-size:13px; margin-bottom:10px;"></p>
 
+          <!-- 断点续跑按钮（置顶紧贴进度条，中断或暂停时一眼可见） -->
+          <div id="retryArea" class="hidden" style="margin:8px 0 12px;">
+            <button id="retryJobBtn" class="btn btn-gold" onclick="retryJob()">🔄 断点续跑（已完成素材自动跳过）</button>
+          </div>
+
           <!-- 本单成本明细 -->
           <div class="cost-grid" id="costBreakdownBox">
             <div class="cost-cell">
@@ -909,11 +914,6 @@
             </div>
             <div id="dialogueAuditBox" class="hidden" style="margin:8px 0 6px;background:rgba(116,192,252,.09);border:1.5px solid rgba(116,192,252,.55);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
             <div id="hookAudit3sBox" class="hidden" style="margin:8px 0 6px;background:rgba(255,146,43,.08);border:1.5px solid rgba(255,146,43,.52);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;"></div>
-          </div>
-
-          <!-- 断点续跑按钮 -->
-          <div id="retryArea" class="hidden" style="margin:12px 0;">
-            <button class="btn btn-gold" onclick="retryJob()">🔄 断点续跑（已完成素材自动跳过）</button>
           </div>
 
           <!-- 默认折叠隐藏的运行日志（人工拖动/悬停阅读时自动锁定不乱跳，移开不看或滚到底部自动恢复跟随最新） -->
@@ -3288,8 +3288,9 @@ async function refreshJobs() {
   };
 
   const renderCard = j => {
-    const cls = j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
-    const zhTxt = statusToZh(j.status, j.progress);
+    const isStopped = j.status === "failed" || Boolean(j.is_interrupted);
+    const cls = j.status === "completed" ? "st-ok" : isStopped ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
+    const zhTxt = j.is_interrupted ? "⏸️ 已中断·待续跑" : statusToZh(j.status, j.progress);
     const totalFee = (j.cost_summary?.total_cny ?? 0).toFixed(2);
     const cardTitle = formatMonitorCardTitle(j);
     const safeCardTitle = escapeHtmlSafe(cardTitle);
@@ -3348,7 +3349,7 @@ function renderHistoryTable() {
   const mf = document.getElementById("histModeFilter")?.value || "ALL";
   const okCnt = allHistoryJobs.filter(j => j.status === "completed").length;
   const waitCnt = allHistoryJobs.filter(j => j.status === "awaiting_script_approval").length;
-  const errCnt = allHistoryJobs.filter(j => j.status === "failed").length;
+  const errCnt = allHistoryJobs.filter(j => j.status === "failed" || Boolean(j.is_interrupted)).length;
   const sumAllCny = allHistoryJobs.reduce((acc, x) => acc + Number(x.cost_summary?.total_cny || 0), 0);
   const statEl = document.getElementById("histSummaryStats");
   if (statEl) {
@@ -3359,7 +3360,9 @@ function renderHistoryTable() {
     if (mf !== "ALL" && j.mode !== mf) return false;
     if (histStatusFilter !== "ALL") {
       if (histStatusFilter === "running") {
-        if (["completed", "awaiting_script_approval", "failed"].includes(j.status)) return false;
+        if (["completed", "awaiting_script_approval", "failed"].includes(j.status) || j.is_interrupted) return false;
+      } else if (histStatusFilter === "failed") {
+        if (j.status !== "failed" && !j.is_interrupted) return false;
       } else if (j.status !== histStatusFilter) {
         return false;
       }
@@ -3379,8 +3382,9 @@ function renderHistoryTable() {
 
   const qTok = `?token=${encodeURIComponent(token)}`;
   const rowsHtml = filtered.map(j => {
-    const cls = j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
-    const zhTxt = statusToZh(j.status, j.progress);
+    const isStopped = j.status === "failed" || Boolean(j.is_interrupted);
+    const cls = j.status === "completed" ? "st-ok" : isStopped ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run";
+    const zhTxt = j.is_interrupted ? "⏸️ 已中断·待续跑" : statusToZh(j.status, j.progress);
     const cs = j.cost_summary || {};
     const cacheHint = (j.cached_images || j.cached_strips)
       ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">已存 ${j.cached_images || 0} 张图 · ${j.cached_strips || 0} 条视频</div>`
@@ -3392,7 +3396,7 @@ function renderHistoryTable() {
     const promoQuickBadge = hasSavedPromo
       ? ` <button type="button" class="btn btn-outline" style="padding:1px 7px;font-size:11px;margin-left:5px;border-color:rgba(56,201,118,.5);color:var(--green);" onclick="event.stopPropagation(); copyHistoryJobPromoLinks('${j.job_id}')">🔗 复制商品链接</button>`
       : "";
-    const resumeBtn = j.status === "failed"
+    const resumeBtn = isStopped
       ? `<button class="btn btn-gold" style="padding:5px 10px;font-size:12px;" onclick="quickResumeFromHist('${j.job_id}')">🔄 续跑</button>`
       : "";
     return `
@@ -3435,7 +3439,7 @@ async function quickResumeFromHist(jid) {
 
 async function deleteHistoryJob(jid, title) {
   const targetJob = (allHistoryJobs || []).find(x => x.job_id === jid);
-  const isRunning = targetJob && !["completed", "failed", "awaiting_script_approval"].includes(targetJob.status);
+  const isRunning = targetJob && !["completed", "failed", "awaiting_script_approval"].includes(targetJob.status) && !targetJob.is_interrupted;
   const confirmMsg = isRunning
     ? `《${title}》正在后台运行中，确定要强制中止当前步骤并删除吗？（不会影响其他并发任务，底稿仍保留在 jobs/_trash 中）`
     : `确定要把《${title}》移入回收站隐藏吗？（已生成的底稿图片仍安全保存在 jobs/_trash 中以防误删）`;
@@ -3766,8 +3770,9 @@ async function loadJobDetail(jid) {
   const revBox = document.getElementById("aiReviseBoxWrap");
   if (revBox) revBox.classList.toggle("hidden", isDirectJob);
   const badgeEl = document.getElementById("detailBadge");
-  badgeEl.textContent = statusToZh(j.status, j.progress);
-  badgeEl.className = "status-tag " + (j.status === "completed" ? "st-ok" : j.status === "failed" ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run");
+  const isDetailStopped = j.status === "failed" || Boolean(j.is_interrupted);
+  badgeEl.textContent = j.is_interrupted ? "⏸️ 已中断·待续跑" : statusToZh(j.status, j.progress);
+  badgeEl.className = "status-tag " + (j.status === "completed" ? "st-ok" : isDetailStopped ? "st-err" : j.status === "awaiting_script_approval" ? "st-wait" : "st-run");
 
   // 成本明细
   const cs = j.cost_summary || {};
@@ -3957,7 +3962,17 @@ async function loadJobDetail(jid) {
     renderHookAudit3sBox(showReview ? (j.hook_audit_3s || null) : null);
   }
 
-  document.getElementById("retryArea").classList.toggle("hidden", j.status !== "failed");
+  const canResumeJob = j.status === "failed" || Boolean(j.is_interrupted);
+  const retryAreaEl = document.getElementById("retryArea");
+  if (retryAreaEl) {
+    retryAreaEl.classList.toggle("hidden", !canResumeJob);
+    const retryBtnEl = document.getElementById("retryJobBtn") || retryAreaEl.querySelector("button");
+    if (retryBtnEl && canResumeJob) {
+      retryBtnEl.textContent = (j.is_interrupted && j.is_remote_worker_job)
+        ? "🔄 本机接管断点续跑（已完成素材自动跳过）"
+        : "🔄 断点续跑（已完成素材自动跳过）";
+    }
+  }
 
   // 成品展示与下载
   const hasMaster = !!j.deliverables.master_mp4;
@@ -4688,11 +4703,17 @@ async function startFullProduction() {
 
 async function retryJob() {
   if (!activeJobId) return;
+  const btn = document.getElementById("retryJobBtn");
+  if (btn) btn.disabled = true;
   try {
     await api(`/api/jobs/${activeJobId}/retry`, { method: "POST", json: buildActiveProviderPayload() });
+    showToast("已启动断点续跑（已完成素材自动跳过）", "green", 3600);
+    await refreshJobs();
     await loadJobDetail(activeJobId);
   } catch (e) {
     showToast(e.message, "red", 5200);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
